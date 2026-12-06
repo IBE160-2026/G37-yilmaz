@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { upcomingAgenda } from '../../src/agenda-view.js'
+import { calendarEntries, entriesForDay } from '../../src/calendar-model.js'
 
 const course = { id: 'test-course', name: 'Matematikk', code: 'TEST101' }
 const event = (id, start, end, patch = {}) => ({ id, title: id, courseId: course.id, start, end, ...patch })
@@ -76,5 +77,19 @@ describe('rolling agenda from registered data', () => {
     data.tasks = [{ id: 'legacy', title: 'Task', course: 'TEST101', deadlineLocal: '2026-10-01T15:00' }]
     data.sessions = [{ id: 'general', dateLocal: '2026-10-01', startTime: '10:00', endTime: '11:00' }]
     expect(upcomingAgenda(data).map(row => row.id)).toEqual(['matching', 'legacy'])
+  })
+  it.each([[undefined, 'other-course'], [course.id, course.id]])('uses the review topic course %s or falls back to the session task', (topicCourseId, courseId) => {
+    const other = { id: 'other-course', name: 'Other', code: 'TEST102' }
+    const dateLocal = '2026-10-01'
+    const data = {
+      ...model,
+      planner: { events: [], courses: [course, other] },
+      tasks: [{ id: 'unassigned', title: 'Course-less topic task' }, { id: 'linked', title: 'Session task', courseId: other.id }],
+      topics: [{ id: 'topic', title: 'Datamodeller', taskId: 'unassigned', courseId: topicCourseId }],
+      sessions: [{ id: 'session', reviewTopicId: 'topic', taskId: 'linked', dateLocal, startTime: '10:00', endTime: '10:30' }],
+    }
+    const expected = [{ title: 'Repetisjon: Datamodeller', courseId }]
+    expect(entriesForDay(calendarEntries(data), dateLocal, { courseId })).toMatchObject(expected)
+    expect(upcomingAgenda({ ...data, courseFilter: courseId })).toMatchObject(expected)
   })
 })

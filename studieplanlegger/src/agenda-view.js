@@ -4,10 +4,10 @@ import { applyCourseColor, courseColorSlot, resolvedCourseId } from './course-co
 import { isExamEvent } from './event-kind.js'
 import { deadlineInstant, isOverdue } from './tasks.js'
 import { inspectDeadline } from './deadline.js'
-import { dayBounds } from './calendar-model.js'
+import { calendarSessionDetails, dayBounds } from './calendar-model.js'
 
 // One data source for the compact agenda, independent of the selected month.
-export function upcomingAgenda({ tasks = [], sessions = [], planner = {}, courseFilter = '', now = new Date() }) {
+export function upcomingAgenda({ tasks = [], sessions = [], topics = [], planner = {}, courseFilter = '', now = new Date() }) {
   const courses = planner.courses || []
   const today = osloLocal(now.toISOString()).slice(0, 10)
   const course = courses.find(item => item.id === courseFilter)
@@ -41,16 +41,16 @@ export function upcomingAgenda({ tasks = [], sessions = [], planner = {}, course
       occurrence: inspectDeadline(task.deadlineLocal).options.find(option => option.value === task.deadlineDisambiguation)?.label || '' })
   }
   for (const session of sessions) {
-    const task = tasks.find(item => item.id === session.taskId)
-    if (!matchesCourse(task, courseFilter, course)) continue
+    const details = calendarSessionDetails(session, tasks, topics)
+    if (!matchesCourse(details, courseFilter, course)) continue
     try {
       const interval = extendedSessionInterval(session)
       if (interval.end <= +now) continue
       const start = osloLocal(new Date(interval.start).toISOString()), end = osloLocal(new Date(interval.end).toISOString())
-      const subject = courses.find(item => item.id === task?.courseId)
-      entries.push({ key: `session:${session.id}`, id: session.id, kind: 'session', title: task ? `Studieøkt: ${task.title}` : 'Studieøkt', sortTime: interval.start,
+      const subject = courses.find(item => item.id === details.courseId)
+      entries.push({ key: `session:${session.id}`, id: session.id, kind: 'session', title: details.title, sortTime: interval.start,
         date: start.slice(0, 10), time: start.slice(11), endTime: end.slice(11), endDate: end.slice(0, 10),
-        ongoing: interval.start <= +now, courseId: resolvedCourseId(task, courses), course: subject?.code || subject?.name || task?.course || 'Avsatt studietid' })
+        ongoing: interval.start <= +now, courseId: resolvedCourseId(details, courses), course: subject?.code || subject?.name || details.course || 'Avsatt studietid' })
     } catch { /* Invalid legacy sessions remain available for repair in the editor. */ }
   }
   return entries.sort((a, b) => Number(!!b.ongoing) - Number(!!a.ongoing) ||

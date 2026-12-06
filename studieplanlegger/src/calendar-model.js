@@ -16,7 +16,15 @@ export function calendarRange(date, view, weekMode = 'full') {
   const start = view === 'month' ? day.with({ day: 1 }).subtract({ days: day.with({ day: 1 }).dayOfWeek - 1 }) : view === 'week' ? day.subtract({ days: day.dayOfWeek - 1 }) : day
   return Array.from({ length: view === 'month' ? 42 : view === 'week' ? weekMode === 'workweek' ? 5 : 7 : 31 }, (_, i) => start.add({ days: i }).toString())
 }
-export function calendarEntries({ tasks = [], sessions = [], planner = {}, workWindows = [], busyWindows = [] }) {
+export function calendarSessionDetails(session, tasks, topics) {
+  const topic = session.reviewTopicId ? topics.find(item => item.id === session.reviewTopicId) : undefined
+  const topicTask = topic?.taskId ? tasks.find(item => item.id === topic.taskId) : undefined
+  const task = topicTask?.courseId || topicTask?.course ? topicTask : tasks.find(item => item.id === session.taskId)
+  const title = topic ? `Repetisjon: ${topic.title}` : task ? `Studieøkt: ${task.title}` : 'Studieøkt'
+  return { title, courseId: topic?.courseId ?? task?.courseId, course: topic?.courseId ? undefined : task?.course }
+}
+
+export function calendarEntries({ tasks = [], sessions = [], topics = [], planner = {}, workWindows = [], busyWindows = [] }) {
   const courseCode = courseId => (planner.courses || []).find(course => course.id === courseId)?.code || ''
   const entries = (planner.events || []).filter(e => !e.deleted && (!e.excluded || (e.sourceBase?.cancelled ?? e.exclusionCancelled))).map(e => {
     if (e.activityKind !== 'personal') return { ...e, isExam: isExamEvent(e), courseCode: courseCode(e.courseId), key: `event:${e.id}`, kind: e.transparent || e.information || e.transparency === 'TRANSPARENT' ? 'information' : 'teaching', start: Date.parse(e.start), end: Date.parse(e.end) }
@@ -34,7 +42,10 @@ export function calendarEntries({ tasks = [], sessions = [], planner = {}, workW
     entries.push({ ...task, courseCode: courseCode(task.courseId), key: `task:${task.id}`, kind: 'deadline', point: true, allDay, start, end: start, local: task.deadlineLocal, warning, done: task.completed && (!task.requiresSubmission || task.submitted) })
   }
   for (const session of sessions) {
-    try { const interval = extendedSessionInterval(session), task = tasks.find(t => t.id === session.taskId); entries.push({ ...session, ...interval, key: `session:${session.id}`, kind: 'session', title: task ? `Studieøkt: ${task.title}` : 'Studieøkt', courseId: task?.courseId, courseCode: courseCode(task?.courseId), course: task?.course }) } catch { /* Invalid legacy input stays in the editor. */ }
+    try {
+      const interval = extendedSessionInterval(session), details = calendarSessionDetails(session, tasks, topics)
+      entries.push({ ...session, ...interval, ...details, key: `session:${session.id}`, kind: 'session', courseCode: courseCode(details.courseId) })
+    } catch { /* Invalid legacy input stays in the editor. */ }
   }
   for (const [kind, values] of [['work', workWindows], ['busy', busyWindows]]) for (const value of values) entries.push({ ...value, start: Date.parse(value.start), end: Date.parse(value.end), kind, key: `${kind}:${value.id}`, title: value.label || (kind === 'work' ? 'Arbeidstid' : 'Opptatt') })
   return entries

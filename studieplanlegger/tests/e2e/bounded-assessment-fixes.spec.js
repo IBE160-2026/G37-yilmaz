@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { freeze, key, navigate, row, raw, saved, instrumentWrites, writes, tabTo } from './helpers.js'
+import { freeze, key, navigate, reveal, row, raw, saved, instrumentWrites, writes, tabTo } from './helpers.js'
 
 // All names and identifiers in these fixtures are synthetic.
 const task = { id: 'bounded-task', title: 'Syntetisk vurderingsoppgave', course: '', deadlineLocal: '2026-10-10T12:00', estimatedMinutes: 90, remainingMinutes: 90, completed: false }
@@ -27,6 +27,56 @@ async function openAssessment(page) {
   await dialog.getByText('Valgfri egenvurdering', { exact: true }).click()
   return dialog
 }
+
+test('approved review shows the topic and follows its course in the calendar and agenda after reload', async ({ page }) => {
+  const course = { id: 'ibe160', code: 'IBE160', name: 'IBE160', university: 'Syntetisk', semester: 'autumn', year: 2026 }
+  const other = { ...course, id: 'other', code: 'SYN200', name: 'Syntetisk annet emne' }
+  await seedState(page, {
+    ...base(), tasks: [{ ...task, course: course.code, courseId: course.id }], topics: [], assessments: [],
+    planner: { courses: [course, other], events: [], sources: [] },
+    workWindows: [{ id: 'review-window', start: '2026-09-28T11:00:00Z', end: '2026-09-28T11:30:00Z' }],
+  })
+  const dialog = await openAssessment(page)
+  await dialog.getByLabel('Tema', { exact: true }).fill('Datamodeller')
+  await dialog.getByLabel('Eksamensdato (valgfritt)', { exact: true }).fill('2026-10-09')
+  await dialog.locator('[name=rating]').selectOption('2')
+  await dialog.locator('[name=reviewStatus]').selectOption('approved')
+  await expect(dialog.locator('[name=reviewStart]')).toHaveValue('13:00')
+  await dialog.getByRole('button', { name: 'Lagre utfallet', exact: true }).click()
+  await expect(dialog).toBeHidden()
+
+  const state = await saved(page)
+  expect(state.reviewDecisions).toHaveLength(1)
+  const [decision] = state.reviewDecisions
+  expect(decision.status).toBe('approved')
+  const sessionKey = `session:${decision.sessionId}`
+
+  const checkCourseFilter = async (view, filter, entry) => {
+    await filter.selectOption({ label: 'Alle emner' })
+    await expect(entry).toBeVisible()
+    await expect.soft(entry, `${view} identifies the approved review`).toContainText('Repetisjon: Datamodeller', { timeout: 1500 })
+    await filter.selectOption(course.id)
+    await expect.soft(entry, `${view} shows the review for IBE160`).toBeVisible({ timeout: 1500 })
+    await filter.selectOption(other.id)
+    await expect(entry).toHaveCount(0)
+  }
+
+  const checkCalendarAndAgenda = async () => {
+    await navigate(page, 'calendar')
+    const calendar = page.locator('#full-calendar')
+    await calendar.locator('[data-calendar-view="month"]').click()
+    const calendarFilter = await reveal(calendar.locator('#full-calendar-course'))
+    await checkCourseFilter('Calendar', calendarFilter, calendar.locator(`.calendar-month-grid [data-calendar-key="${sessionKey}"]`))
+
+    await navigate(page, 'all')
+    const agendaFilter = await reveal(page.locator('#calendar-course-filter'))
+    await checkCourseFilter('Agenda', agendaFilter, page.locator(`#compact-agenda [data-agenda-key="${sessionKey}"]`))
+  }
+
+  await checkCalendarAndAgenda()
+  await page.reload()
+  await checkCalendarAndAgenda()
+})
 
 test('reused-topic preview frees its invalidated old review and saves the same single-window time', async ({ page }) => {
   const oldReview = { ...actual, id: 'old-review', dateLocal: '2026-10-01', reviewKey: `review:${topic.id}:${historical.id}`, reviewTopicId: topic.id }

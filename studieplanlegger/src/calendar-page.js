@@ -245,7 +245,7 @@ export function createCalendarPage(actions) {
     }
     host.hidden = model.view !== 'calendar' || !model.readable
     if (host.hidden || dialog.open || host.querySelector('.calendar-short-chooser[open]')) return
-    const nextSignature = JSON.stringify([model.tasks, model.sessions, model.planner, model.workWindows, model.busyWindows, state.view, state.weekMode, state.date, state.courseId, state.kinds, state.completed, state.cancelled])
+    const nextSignature = JSON.stringify([model.tasks, model.sessions, model.topics, model.planner, model.workWindows, model.busyWindows, state.view, state.weekMode, state.date, state.courseId, state.kinds, state.completed, state.cancelled])
     if (nextSignature === signature) { fitViewport(); if (restoreScroll) applyScroll(); return }; signature = nextSignature
     const previousFocus = document.activeElement?.dataset.calendarFocusKey
     entries = calendarEntries(model)
