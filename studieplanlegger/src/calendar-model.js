@@ -24,12 +24,18 @@ export function calendarSessionDetails(session, tasks, topics) {
   return { title, courseId: topic?.courseId ?? task?.courseId, course: topic?.courseId ? undefined : task?.course }
 }
 
+export function calendarEventKind(event) {
+  if (event.activityKind === 'personal') return 'personal'
+  return event.transparent || event.information || event.transparency === 'TRANSPARENT' ? 'information' : 'teaching'
+}
+
 export function calendarEntries({ tasks = [], sessions = [], topics = [], planner = {}, workWindows = [], busyWindows = [] }) {
   const courseCode = courseId => (planner.courses || []).find(course => course.id === courseId)?.code || ''
   const entries = (planner.events || []).filter(e => !e.deleted && (!e.excluded || (e.sourceBase?.cancelled ?? e.exclusionCancelled))).map(e => {
-    if (e.activityKind !== 'personal') return { ...e, isExam: isExamEvent(e), courseCode: courseCode(e.courseId), key: `event:${e.id}`, kind: e.transparent || e.information || e.transparency === 'TRANSPARENT' ? 'information' : 'teaching', start: Date.parse(e.start), end: Date.parse(e.end) }
+    const kind = calendarEventKind(e)
+    if (kind !== 'personal') return { ...e, isExam: isExamEvent(e), courseCode: courseCode(e.courseId), key: `event:${e.id}`, kind, start: Date.parse(e.start), end: Date.parse(e.end) }
     const bounds = dayBounds(e.dateLocal), start = e.start ? Date.parse(e.start) : bounds.start, end = e.end ? Date.parse(e.end) : start
-    return { ...e, key: `event:${e.id}`, kind: 'personal', courseCode: '', start, end, point: Boolean(e.point || !e.end), allDay: e.allDay || !e.start, timingPrecision: e.point ? 'point' : e.end ? 'interval' : e.start ? 'start' : 'date' }
+    return { ...e, key: `event:${e.id}`, kind, courseCode: '', start, end, point: Boolean(e.point || !e.end), allDay: e.allDay || !e.start, timingPrecision: e.point ? 'point' : e.end ? 'interval' : e.start ? 'start' : 'date' }
   })
   for (const task of tasks.filter(t => t.deadlineLocal)) {
     let start, warning = ''

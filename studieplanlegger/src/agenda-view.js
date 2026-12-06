@@ -4,7 +4,7 @@ import { applyCourseColor, courseColorSlot, resolvedCourseId } from './course-co
 import { isExamEvent } from './event-kind.js'
 import { deadlineInstant, isOverdue } from './tasks.js'
 import { inspectDeadline } from './deadline.js'
-import { calendarSessionDetails, dayBounds } from './calendar-model.js'
+import { calendarEventKind, calendarSessionDetails, dayBounds } from './calendar-model.js'
 
 // One data source for the compact agenda, independent of the selected month.
 export function upcomingAgenda({ tasks = [], sessions = [], topics = [], planner = {}, courseFilter = '', now = new Date() }) {
@@ -13,13 +13,14 @@ export function upcomingAgenda({ tasks = [], sessions = [], topics = [], planner
   const course = courses.find(item => item.id === courseFilter)
   const entries = []
   for (const event of planner.events || []) {
-    const personal = event.activityKind === 'personal'
+    const kind = calendarEventKind(event)
+    const personal = kind === 'personal'
     const sortTime = event.start ? Date.parse(event.start) : personal ? dayBounds(event.dateLocal).start : NaN
     const expired = event.end ? Date.parse(event.end) <= +now : personal ? event.dateLocal < today : sortTime <= +now
     if (event.cancelled || event.excluded || event.deleted || expired || !matchesCourse(event, courseFilter, course)) continue
     const start = event.start ? osloLocalExact(event.start) : `${event.dateLocal}T`, end = event.end && !event.point ? osloLocalExact(event.end) : ''
     const subject = courses.find(item => item.id === event.courseId)
-    entries.push({ key: `event:${event.id}`, id: event.id, kind: personal ? 'personal' : 'teaching', isExam: isExamEvent(event), title: event.title, sortTime,
+    entries.push({ key: `event:${event.id}`, id: event.id, kind, isExam: isExamEvent(event), title: event.title, sortTime,
       date: start.slice(0, 10), time: personal && !event.start || event.allDay ? '' : start.slice(11), endTime: end.slice(11),
       endDate: end.slice(0, 10), ongoing: Boolean(end && Date.parse(event.start) <= +now), point: event.point,
       courseId: event.courseId, course: subject?.code || subject?.name || '', location: event.location || '', allDay: !!event.allDay })
@@ -63,7 +64,7 @@ const node = (tag, className, value) => {
   if (value) element.textContent = value
   return element
 }
-const labels = { teaching: 'Undervisning', personal: 'Egen aktivitet', deadline: 'Frist', session: 'Studieøkt' }
+const labels = { teaching: 'Undervisning', information: 'Informasjon', personal: 'Egen aktivitet', deadline: 'Frist', session: 'Studieøkt' }
 
 export function createAgenda(host, actions) {
   let signature = '', expanded = false, currentModel
@@ -88,7 +89,7 @@ export function createAgenda(host, actions) {
       button.disabled = disabled
       button.dataset.agendaKey = entry.key
       button.addEventListener('click', () => {
-        if (['teaching', 'personal'].includes(entry.kind)) actions.editEvent(entry.id)
+        if (['teaching', 'information', 'personal'].includes(entry.kind)) actions.editEvent(entry.id)
         else if (entry.kind === 'session') actions.editSession(entry.id)
         else actions.edit(entry.id)
       })

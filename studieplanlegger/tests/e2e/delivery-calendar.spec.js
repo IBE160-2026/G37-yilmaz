@@ -27,6 +27,39 @@ for (const colorScheme of ['light', 'dark']) {
   })
 }
 
+test('compact agenda distinguishes information from teaching and opens both events', async ({ page }) => {
+  const date = '2026-11-19'
+  const course = { id: 'synthetic', name: 'Oppdiktet programmering', code: 'SYN100', university: 'Syntetisk', semester: 'autumn', year: 2026 }
+  const information = { id: 'information', courseId: course.id, title: 'Oppmøteinformasjon', start: `${date}T11:00:00Z`, end: `${date}T12:00:00Z`, information: true }
+  const teaching = { id: 'teaching', courseId: course.id, title: 'Syntetisk forelesning', start: `${date}T13:00:00Z`, end: `${date}T14:00:00Z` }
+  const events = [[information, 'Informasjon'], [teaching, 'Undervisning']]
+  const initial = { schemaVersion: 1, tasks: [], planner: { courses: [course], sources: [], events: [information, teaching] } }
+  await freeze(page, `${date}T09:00:00Z`)
+  await page.addInitScript(({ key, initial }) => localStorage.setItem(key, JSON.stringify(initial)), { key, initial })
+  await page.goto('/')
+
+  await navigate(page, 'calendar')
+  const calendar = page.locator('#full-calendar')
+  await (await reveal(calendar.locator('[data-calendar-view="agenda"]'))).click()
+  for (const [event, label] of events) {
+    const card = calendar.locator(`[data-calendar-key="event:${event.id}"]`)
+    await expect(card.locator('.entry-kind')).toBeVisible()
+    await expect(card.locator('.entry-kind')).toContainText(label)
+  }
+
+  for (const [event, label] of events) {
+    await navigate(page, 'all')
+    const entry = page.locator(`#compact-agenda [data-agenda-key="event:${event.id}"]`)
+    await expect(entry.locator('.agenda-kind')).toBeVisible()
+    await expect.soft(entry.locator('.agenda-kind')).toHaveText(label)
+    await entry.click()
+    const editor = page.locator('#subject-editor')
+    await expect(editor).toBeVisible()
+    await expect(editor.getByLabel('Navn på undervisning')).toHaveValue(event.title)
+    await editor.getByRole('button', { name: 'Avbryt', exact: true }).click()
+  }
+})
+
 test('compact agenda and month teaching list preserve seconds and midnight points', async ({ page }) => {
   const date = '2026-11-19'
   const course = { id: 'precision-course', name: 'Syntetisk emne', code: 'SYN100', university: 'Syntetisk', semester: 'autumn', year: 2026 }
