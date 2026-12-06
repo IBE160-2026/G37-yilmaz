@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { normalizeTpJsonEvents } from '../../server/providers/public-tp.js'
 import { parseCalendar } from '../../src/calendar-import.js'
 import { mergeImport } from '../../src/planner.js'
-import { freeze, instrumentWrites, key, navigate, openTaskDetails, saved } from './helpers.js'
+import { freeze, instrumentWrites, key, navigate, openRowMenu, openTaskDetails, saved } from './helpers.js'
 
 const course = { id: 'c1', name: 'Digitalisering', code: 'IBE160', university: 'Testuniversitetet', notes: '', semester: 'autumn', year: 2026, credits: 10 }
 const secondCourse = { ...course, id: 'c2', name: 'Matematikk', code: 'MAT100' }
@@ -42,6 +42,61 @@ test('renaming a pending target with unchanged ID and value rejects stale identi
   await expect(registration.getByLabel('Ny frist')).toHaveValue('2026-10-13')
   await registration.getByLabel('Oppgavenavn (må matche nøyaktig)').fill('Omdøpt rapport')
   await expect(registration.getByLabel('Oppgavenavn (må matche nøyaktig)')).toHaveValue('Omdøpt rapport')
+})
+
+test('Vet ikke in text registration clears a saved estimate range across reload', async ({ page }) => {
+  await freeze(page, '2026-09-29T12:00:00+02:00')
+  await installState(page, { tasks: [{ ...baseTask('report'), title: 'Rapport', remainingMinutes: null, remainingEstimate: { minMinutes: 30, maxMinutes: 60 } }] })
+  const report = page.locator('#task-list > li').filter({ hasText: 'Rapport' })
+  await navigate(page, 'all')
+  await expect(report).toContainText('Gjenstående arbeid: 30 min–1 time')
+
+  await navigate(page, 'overview')
+  const registration = page.locator('#text-registration')
+  await registration.getByLabel('Skriv hva du vil legge til eller endre').fill('Sett gjenstående arbeid på Rapport til vet ikke')
+  await registration.getByRole('button', { name: 'Lag forslag' }).click()
+  await expect(registration.getByLabel('Nytt gjenstående arbeid')).toHaveValue('vet ikke')
+  await registration.getByRole('button', { name: 'Lagre endring' }).click()
+
+  await navigate(page, 'all')
+  await expect.soft(report).toContainText('Gjenstående arbeid: ukjent')
+  await page.reload()
+  await navigate(page, 'all')
+  await expect(report).toContainText('Gjenstående arbeid: ukjent')
+  const [task] = (await saved(page)).tasks
+  expect(task.remainingMinutes).toBeNull()
+  expect(task).not.toHaveProperty('remainingEstimate')
+})
+
+test('an open estimate proposal rejects a different title or deleted target', async ({ page }) => {
+  const remainingEstimate = { minMinutes: 30, maxMinutes: 60 }
+  const report = { ...baseTask('chosen'), title: 'Rapport', remainingMinutes: null, remainingEstimate }
+  const other = { ...report, id: 'other', courseId: secondCourse.id, course: secondCourse.code }
+  await freeze(page, '2026-09-29T12:00:00+02:00')
+  await installState(page, { tasks: [report, other], courses: [course, secondCourse] })
+  const registration = page.locator('#text-registration')
+  await registration.getByLabel('Skriv hva du vil legge til eller endre').fill('Sett gjenstående arbeid på Rapport til vet ikke')
+  await registration.getByRole('button', { name: 'Lag forslag' }).click()
+  await registration.getByLabel('Hvilken oppgave?').selectOption(report.id)
+  await expect(registration.locator('.text-registration-old-value')).toHaveText('Fra: 30 min–1 time')
+  const taskName = registration.getByLabel('Oppgavenavn (må matche nøyaktig)')
+  await taskName.fill('En annen oppgave')
+  await registration.getByRole('button', { name: 'Lagre endring' }).click()
+  expect((await saved(page)).tasks).toMatchObject([report, other])
+  await expect(registration).toContainText('Oppgaven finnes ikke lenger med samme identitet')
+  await taskName.fill('Rapport')
+
+  await navigate(page, 'all')
+  const chosen = page.locator('#task-list [data-task-id="chosen"]')
+  await openRowMenu(chosen)
+  page.once('dialog', dialog => dialog.accept())
+  await chosen.getByRole('button', { name: 'Slett «Rapport»', exact: true }).click()
+  await expect(chosen).toHaveCount(0)
+
+  await navigate(page, 'overview')
+  await registration.getByRole('button', { name: 'Lagre endring' }).click()
+  expect((await saved(page)).tasks).toMatchObject([{ id: other.id, remainingEstimate }])
+  await expect(registration).toContainText('Oppgaven finnes ikke lenger med samme identitet')
 })
 
 test('timed task proposals confirm ISO clocks and selected years preserve the clock', async ({ page }) => {

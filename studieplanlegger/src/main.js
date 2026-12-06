@@ -24,7 +24,7 @@ import { rankedSuggestions } from './daily-guidance.js'
 import { createStudySessionView } from './study-session-view.js'
 import { createWorkStepsView } from './work-steps-view.js'
 import { createTextRegistrationView } from './text-registration-view.js'
-import { resolveExactTask, parseOsloDeadline, parseRemainingMinutes, validateTextRegistrationProposal, textRegistrationEditDraft } from './text-registration.js'
+import { resolveExactTask, parseOsloDeadline, parseRemainingMinutes, validateTextRegistrationProposal, textRegistrationEditDraft, textRegistrationTaskValue } from './text-registration.js'
 import { detachMissingTopicRelations, detachRemovedReviewSessions } from './review-planning.js'
 
 initializeAppearance()
@@ -400,17 +400,17 @@ function confirmTextRegistration(proposal) {
       candidate = [...tasks, checked.task]; savedTitle = checked.task.title
     } else {
       let saved = tasks.find(task => task.id === proposal.taskId)
-      if (!saved && proposal.taskTitle) {
+      if (!saved && !proposal.taskId && proposal.taskTitle) {
         const resolved = resolveExactTask(tasks, proposal.taskTitle)
         if (!resolved.ok) return { ok: false, error: resolved.reason === 'ambiguous' ? 'Flere oppgaver har dette navnet. Lag et nytt forslag og velg riktig oppgave.' : 'Oppgaven finnes ikke lenger med samme identitet. Lag et nytt forslag.' }
         saved = resolved.value
       }
-      const selectedChoice = proposal.taskChoices?.find(choice => choice.id === proposal.taskId), namedTarget = selectedChoice ? null : resolveExactTask(tasks, proposal.taskTitle)
-      const validIdentity = saved && (selectedChoice ? saved.title === selectedChoice.title : namedTarget.ok && namedTarget.value.id === saved.id)
+      const selectedChoice = proposal.taskChoices?.find(choice => choice.id === proposal.taskId)
+      const namedTarget = resolveExactTask(selectedChoice && saved ? [saved] : tasks, proposal.taskTitle)
+      const validIdentity = saved && namedTarget.ok && namedTarget.value.id === saved.id && (!selectedChoice || saved.title === selectedChoice.title)
       if (!validIdentity) return { ok: false, error: 'Oppgaven finnes ikke lenger med samme identitet. Lag et nytt forslag.' }
-      const key = proposal.action === 'deadline' ? 'deadlineLocal' : 'remainingMinutes'
-      const currentValue = saved[key] ?? (key === 'deadlineLocal' ? '' : null), expectedOld = proposal.oldValue === undefined ? currentValue : proposal.oldValue
-      if (currentValue !== expectedOld) return { ok: false, error: 'Verdien er endret siden forslaget ble laget. Lag et nytt forslag.' }
+      const currentValue = textRegistrationTaskValue(saved, proposal.action)
+      if (proposal.oldValue !== undefined && JSON.stringify(currentValue) !== JSON.stringify(proposal.oldValue)) return { ok: false, error: 'Verdien er endret siden forslaget ble laget. Lag et nytt forslag.' }
       if (!(proposal.action === 'deadline' ? proposal.deadlineInput : proposal.remainingInput)?.trim()) return { ok: true, undoable: false, message: 'Ingen endring å lagre.' }
       const parsed = proposal.action === 'deadline' ? parseOsloDeadline(proposal.deadlineInput, referenceTime) : parseRemainingMinutes(proposal.remainingInput)
       if (!parsed.ok) return { ok: false, error: parsed.error }

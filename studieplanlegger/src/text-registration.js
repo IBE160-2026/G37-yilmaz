@@ -1,5 +1,5 @@
 import { Temporal } from '@js-temporal/polyfill'
-import { validDeadline, validateDraft } from './tasks.js'
+import { validDeadline, validateDraft, validEstimateRange } from './tasks.js'
 import { validatePersonalActivity } from './planner.js'
 
 const OSLO = 'Europe/Oslo'
@@ -70,12 +70,22 @@ export function parseRemainingMinutes(value) {
   return { ok: true, minutes }
 }
 
+export function textRegistrationTaskValue(task, action) {
+  if (action === 'deadline') return task.deadlineLocal || ''
+  if (validEstimateRange(task.remainingEstimate)) {
+    const { minMinutes, maxMinutes } = task.remainingEstimate
+    return { minMinutes, maxMinutes }
+  }
+  return (task.remainingMinutes === undefined ? task.estimatedMinutes : task.remainingMinutes) ?? null
+}
+
 export function textRegistrationEditDraft(saved, action, value) {
   const key = action === 'deadline' ? 'deadlineLocal' : 'remainingMinutes'
   const draft = { ...saved, [key]: value, estimatedMinutes: saved.estimatedMinutes == null ? '' : String(saved.estimatedMinutes), remainingMinutes: key === 'remainingMinutes' ? value : saved.remainingMinutes }
   // A choice belongs to the exact saved wall-clock value. Text registration
   // cannot choose an occurrence for a different repeated minute on its behalf.
   if (action === 'deadline' && saved.deadlineLocal !== value) delete draft.deadlineDisambiguation
+  if (action === 'remaining' && value === null) draft.clearRemainingEstimate = true
   return draft
 }
 
@@ -128,16 +138,16 @@ const taskContext = task => ({ id: task.id, title: task.title, course: task.cour
 const failed = (proposal, ...errors) => ({ ok: false, proposal, errors: errors.flat().filter(Boolean) })
 const completed = proposal => ({ ok: true, proposal, errors: [] })
 function taskProposal(action, taskLabel, valueInput, tasks, now) {
-  const title = cleanSentence(taskLabel), target = resolveExactTask(tasks, title), key = action === 'deadline' ? 'deadlineLocal' : 'remainingMinutes'
+  const title = cleanSentence(taskLabel), target = resolveExactTask(tasks, title)
   const parsed = action === 'deadline' ? parseOsloDeadline(valueInput, now) : parseRemainingMinutes(valueInput)
-  const proposal = { action, taskTitle: title, taskId: target.ok ? target.value.id : '', oldValue: target.ok ? (target.value[key] ?? (action === 'deadline' ? '' : null)) : undefined,
+  const proposal = { action, taskTitle: title, taskId: target.ok ? target.value.id : '', oldValue: target.ok ? textRegistrationTaskValue(target.value, action) : undefined,
     ...(action === 'deadline' ? { deadlineInput: cleanSentence(valueInput), deadlineLocal: parsed.deadlineLocal || '' } : { remainingInput: cleanSentence(valueInput), remainingMinutes: parsed.minutes ?? null }) }
   if (parsed.needsYearChoice) {
     proposal.needsYearChoice = true
     proposal.yearChoices = parsed.yearChoices
   }
   if (target.reason === 'ambiguous') {
-    proposal.taskChoices = target.matches.map(task => ({ ...taskContext(task), oldValue: task[key] ?? (action === 'deadline' ? '' : null) }))
+    proposal.taskChoices = target.matches.map(task => ({ ...taskContext(task), oldValue: textRegistrationTaskValue(task, action) }))
     return failed(proposal, 'Flere oppgaver har nøyaktig dette navnet. Velg riktig oppgave ut fra emne og frist.')
   }
   if (!target.ok) return failed(proposal, 'Fant ingen oppgave med nøyaktig dette navnet. Korriger oppgavenavnet.')

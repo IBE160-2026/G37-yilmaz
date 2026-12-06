@@ -38,6 +38,16 @@ describe('local rule-based text registration', () => {
     expect(parseTextRegistration('Lever rapport innen i morgen', { tasks, courses, now }).proposal.referenceTime).toBe(now.toISOString())
   })
 
+  it.each([['vet ikke', null], ['45 min', 45]])('replaces an existing estimate range when the proposal specifies %s', (input, minutes) => {
+    const range = { minMinutes: 30, maxMinutes: 60 }
+    const task = { ...tasks[0], remainingMinutes: null, remainingEstimate: range }
+    const result = parseTextRegistration(`Sett gjenstående arbeid på ${task.title} til ${input}`, { tasks: [task], now })
+    expect(result).toMatchObject({ ok: true, proposal: { oldValue: range, remainingMinutes: minutes } })
+    const edited = editTask([task], task.id, textRegistrationEditDraft(task, result.proposal.action, minutes))
+    expect(edited).toMatchObject({ ok: true, tasks: [{ remainingMinutes: minutes }] })
+    expect(edited.tasks[0]).not.toHaveProperty('remainingEstimate')
+  })
+
   it('accepts safe bare tasks and innen without inventing optional values', () => {
     expect(parseTextRegistration('Øve på koding', { tasks, courses, now })).toMatchObject({ ok: true, proposal: { action: 'create', title: 'Øve på koding', courseId: '', deadlineLocal: '', remainingMinutes: null } })
     expect(parseTextRegistration('Lever fysikkoppgave innen 4.10', { tasks, courses, now })).toMatchObject({ ok: true, proposal: { title: 'Lever fysikkoppgave', deadlineLocal: '2026-10-04' } })

@@ -1,8 +1,13 @@
 import { parseOsloDeadline, parseTextRegistration, validateTextRegistrationProposal } from './text-registration.js'
 import { formatDeadline } from './calendar.js'
 import { osloLocal } from './planner.js'
+import { formatEstimateRange, validEstimateRange } from './tasks.js'
 
 const node = (tag, text, className = '') => { const value = document.createElement(tag); value.className = className; if (text) value.textContent = text; return value }
+const describeEstimate = value => {
+  if (validEstimateRange(value)) return formatEstimateRange(value)
+  return value == null ? 'ukjent' : `${value} minutter`
+}
 const fullDate = value => { try { return new Intl.DateTimeFormat('nb-NO', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Oslo' }).format(new Date(`${value}T12:00:00+02:00`)) } catch { return value } }
 const field = (label, name, value, type = 'text') => {
   const wrapper = node('label', '', 'text-registration-field'); wrapper.append(node('span', label))
@@ -35,7 +40,7 @@ const proposalValues = form => {
 // an explicitly selected year. Relative dates retain the proposal's reference.
 export function editTextRegistrationProposal(current, values) {
   const choice = current.taskChoices?.find(item => item.id === values.taskId)
-  const edited = { ...current, ...values, ...(choice ? { taskId: choice.id, taskTitle: choice.title, oldValue: choice.oldValue } : {}) }
+  const edited = { ...current, ...values, ...(choice ? { taskId: choice.id, oldValue: choice.oldValue } : {}) }
   if (current.action === 'ambiguous-date') { edited.action = values.actionChoice; edited.deadlineInput = values.dateInput ?? current.dateInput; edited.dateInput = values.dateInput ?? current.dateInput }
   if (values.yearChoice) {
     const key = current.action === 'activity' ? 'dateInput' : 'deadlineInput', source = edited[key] ?? ''
@@ -134,11 +139,11 @@ export function createTextRegistrationView(host, actions) {
       proposal.append(oldLine, field('Ny frist', 'deadlineInput', current.deadlineLocal || current.deadlineInput || ''))
     } else {
       proposal.append(field('Oppgavenavn (må matche nøyaktig)', 'taskTitle', current.taskTitle))
-      const oldLine = node('p', `Fra: ${current.oldValue ?? 'ukjent'} minutter`, 'text-registration-old-value')
+      const oldLine = node('p', `Fra: ${describeEstimate(current.oldValue)}`, 'text-registration-old-value')
       if (current.taskChoices?.length) {
         const wrapper = node('label', '', 'text-registration-field'), select = document.createElement('select'); select.name = 'taskId'; select.append(new Option('Velg oppgave', ''))
         for (const choice of current.taskChoices) select.append(new Option(`${choice.course || 'Uten emne'} · ${choice.deadlineLocal || 'ingen frist'}`, choice.id))
-        select.addEventListener('change', () => { const choice = current.taskChoices.find(item => item.id === select.value); oldLine.textContent = `Fra: ${choice?.oldValue ?? 'ukjent'} minutter` })
+        select.addEventListener('change', () => { const choice = current.taskChoices.find(item => item.id === select.value); oldLine.textContent = `Fra: ${describeEstimate(choice?.oldValue)}` })
         wrapper.append(node('span', 'Hvilken oppgave?'), select); proposal.append(wrapper)
       }
       proposal.append(oldLine, field('Nytt gjenstående arbeid', 'remainingInput', current.remainingMinutes != null ? `${current.remainingMinutes} min` : current.remainingInput || ''))
