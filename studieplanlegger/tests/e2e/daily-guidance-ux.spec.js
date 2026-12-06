@@ -129,7 +129,7 @@ test('start, øktutfall, arbeidskrav og realistisk forslag er eksplisitte', asyn
 
   await page.getByRole('button', { name: 'Oversikt', exact: true }).click()
   await page.getByRole('button', { name: 'Se realistisk forslag' }).click()
-  const replan = page.getByRole('dialog', { name: 'Planforslag for oppgaven' })
+  const replan = page.getByRole('dialog', { name: 'Realistisk planforslag' })
   await expect(replan).toContainText('Presentasjonen')
   await expect(replan).toContainText('2 økter legges til')
   await expect(replan).toContainText('45–165 min mangler')
