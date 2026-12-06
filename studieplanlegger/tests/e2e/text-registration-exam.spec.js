@@ -1,5 +1,8 @@
 import { test, expect } from '@playwright/test'
-import { freeze, instrumentWrites, key, navigate, openTaskDetails } from './helpers.js'
+import { normalizeTpJsonEvents } from '../../server/providers/public-tp.js'
+import { parseCalendar } from '../../src/calendar-import.js'
+import { mergeImport } from '../../src/planner.js'
+import { freeze, instrumentWrites, key, navigate, openTaskDetails, saved } from './helpers.js'
 
 const course = { id: 'c1', name: 'Digitalisering', code: 'IBE160', university: 'Testuniversitetet', notes: '', semester: 'autumn', year: 2026, credits: 10 }
 const secondCourse = { ...course, id: 'c2', name: 'Matematikk', code: 'MAT100' }
@@ -152,6 +155,67 @@ test('text proposal writes once, is undoable, and exams use shared marking', asy
   const examControl = page.locator('#full-calendar .calendar-entry.is-exam').filter({ hasText: 'Avsluttende prøve' }).first()
   await examControl.focus(); await page.keyboard.press('Enter'); await expect(page.locator('dialog.calendar-details')).toContainText('📝 Eksamen'); await page.getByRole('button', { name: 'Lukk detaljer' }).click()
   await navigate(page, 'subjects'); await expect(page.locator('#event-list .event-card.is-exam')).toContainText('📝 Eksamen')
+})
+
+test('an upcoming TP exam without duration precedes a lecture on the overview and agenda', async ({ page }) => {
+  const date = '2026-09-29'
+  const examTitle = 'Syntetisk skoleeksamen'
+  const lectureTitle = 'Syntetisk forelesning'
+  const semester = { id: '26h', pubexdate: true, pubextime: true, pubexroom: true }
+  const selected = { id: 'IBE160¤1', code: course.code, name: course.name, term: 1 }
+  const tpCourse = { semesterid: semester.id, courseid: selected.code, terminnr: selected.term }
+  // TP represents this synthetic exam as a point by publishing the same start and end.
+  const examStart = `${date}T12:30:00+02`
+  const { calendar } = normalizeTpJsonEvents({ events: [
+    { ...tpCourse, id: 'synthetic-exam', summaryNb: examTitle, status: null, eventid: null, active: true, publish: true, examformCode: null, assessmentCode: 'S', dtstart: examStart, dtend: examStart },
+    { ...tpCourse, id: 'synthetic-lecture', eventid: 'synthetic-lecture', summaryNb: lectureTitle, status: 'active', dtstart: `${date}T13:00:00+02`, dtend: `${date}T14:00:00+02` },
+  ] }, { institution: 'himolde', semester, selected })
+  const { events } = parseCalendar(calendar, { courseId: course.id, semester: course.semester, year: course.year })
+  const source = { id: 'synthetic-tp', courseId: course.id, kind: 'file', name: 'Syntetisk TP-kalender', groups: [], lastUpdated: `${date}T10:00:00Z` }
+  const { planner } = mergeImport({ courses: [course], events: [], sources: [] }, events, source)
+  const initial = { schemaVersion: 1, tasks: [], planner }
+  await freeze(page, `${date}T12:00:00+02:00`)
+  await page.addInitScript(({ key, initial }) => {
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(initial))
+  }, { key, initial })
+  await page.goto('/')
+
+  await navigate(page, 'all')
+  const agenda = page.locator('#compact-agenda .agenda-entry')
+  await expect(agenda).toHaveText([/Eksamen.*kl\. 12:30.*Syntetisk skoleeksamen/, /13:00.*Syntetisk forelesning/])
+  await expect(agenda.first()).toBeVisible()
+  await expect(agenda.first()).not.toContainText(/12:30\s*[–-]/)
+
+  await navigate(page, 'overview')
+  const next = page.getByRole('region', { name: 'Neste på planen' })
+  await expect(next.getByRole('heading', { name: 'Kommende aktiviteter' })).toBeVisible()
+  const rows = next.locator('[data-daily-row^="event:"] p')
+  await expect(rows).toHaveText([/Eksamen.*Syntetisk skoleeksamen.*kl\. 12:30/, /Syntetisk forelesning.*13:00/])
+  await expect(rows.first()).toBeVisible()
+  await expect(rows.first()).not.toContainText(/12:30\s*[–-]/)
+
+  const exam = (await saved(page)).planner.events.find(item => item.title === examTitle)
+  expect(exam).toMatchObject({ activityKind: 'exam', point: true, start: `${date}T10:30:00.000Z`, end: `${date}T10:30:00.000Z` })
+})
+
+test('an upcoming exam point expires on the overview while an earlier lecture continues', async ({ page }) => {
+  const start = '2026-09-30T10:30:37.000Z'
+  const source = { id: 'exam-source', courseId: course.id, kind: 'file', name: 'Syntetisk kalender', groups: [], lastUpdated: start }
+  const exam = { ...event('exam-point', 'Syntetisk skoleeksamen', 'exam'), sourceId: source.id, start, end: start, point: true, transparent: true, information: true }
+  const lecture = { ...event('ongoing-lecture', 'Pågående forelesning'), end: '2026-09-30T11:00:00.000Z' }
+  // Use the stored point shape here to isolate the live overview refresh.
+  await freeze(page, '2026-09-30T12:30:36+02:00')
+  const initial = { schemaVersion: 1, tasks: [], planner: { courses: [course], events: [lecture, exam], sources: [source] } }
+  await page.addInitScript(({ key, initial }) => localStorage.setItem(key, JSON.stringify(initial)), { key, initial })
+  await page.goto('/')
+  const next = page.getByRole('region', { name: 'Neste på planen' })
+  const examRow = next.locator('[data-daily-row="event:exam-point"]')
+  await expect(examRow).toBeVisible()
+  await expect.soft(examRow).toContainText('kl. 12:30:37')
+
+  await page.clock.fastForward(1000)
+  await expect(examRow).toHaveCount(0)
+  await expect(next.getByText('Pågående forelesning', { exact: false })).toBeVisible()
 })
 
 test('partial correction, duplicate choice, unchanged, stale, failure and double activation are safe', async ({ page }) => {

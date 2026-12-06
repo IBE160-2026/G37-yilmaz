@@ -1,4 +1,4 @@
-﻿import { calendarEntries, calendarToday, dayBounds, timeLabel } from './calendar-model.js'
+﻿import { calendarEntries, calendarInstantLabel, calendarToday, dayBounds, timeLabel } from './calendar-model.js'
 import { formatDay, formatDeadlineTime, taskStatus } from './calendar.js'
 import { compareDeadlines } from './deadline.js'
 import { isOverdue } from './tasks.js'
@@ -9,6 +9,13 @@ import { applyCourseColor, resolvedCourseId } from './course-colors.js'
 const pending = task => !task.completed || (task.requiresSubmission && !task.submitted)
 const eventClock = new Intl.DateTimeFormat('nb-NO', { hour: '2-digit', minute: '2-digit', timeZone: OSLO })
 const upcomingDeadline = (entry, now) => Number.isFinite(entry.start) && !isOverdue(entry, now)
+// TP's start-only exams reserve no time but still belong among upcoming activities.
+const upcomingActivities = (entries, now, date) => entries.filter(entry => {
+  if (entry.cancelled) return false
+  if (entry.kind === 'information') return entry.isExam && entry.point && entry.start > now
+  return ['teaching', 'personal', 'session'].includes(entry.kind) &&
+    (entry.end > now || entry.point && (entry.start >= now || entry.kind === 'personal' && entry.dateLocal >= date))
+}).sort((a, b) => a.start - b.start || a.key.localeCompare(b.key))
 const compactTime = (entry, date) => {
   const localDate = entry.local?.slice(0, 10) || osloLocal(new Date(entry.start).toISOString()).slice(0, 10)
   const day = localDate === date ? 'i dag' : formatDay(localDate, { year: true })
@@ -21,13 +28,14 @@ const compactTime = (entry, date) => {
     const lastDate = osloLocal(new Date(entry.end - 1).toISOString()).slice(0, 10)
     return day + ' · Hele dagen' + (lastDate !== localDate ? ' (til ' + formatDay(lastDate, { year: true }) + ')' : '')
   }
+  if (entry.point && entry.isExam) return day + ' kl. ' + calendarInstantLabel(entry.start)
   if (entry.point) return day + ' kl. ' + (entry.kind === 'deadline' ? formatDeadlineTime(entry.local, entry.deadlineDisambiguation) : eventClock.format(new Date(entry.start)))
   const endDate = osloLocal(new Date(entry.end).toISOString()).slice(0, 10)
   return day + ' kl. ' + timeLabel(entry) + (endDate !== localDate ? ' (til ' + formatDay(endDate, { year: true }) + ')' : '')
 }
 export function dailyOverview(model) {
   const now = +model.now, date = calendarToday(model.now), bounds = dayBounds(date), entries = calendarEntries(model)
-  const activity = entries.filter(e => !e.cancelled && ['teaching', 'personal', 'session'].includes(e.kind) && (e.end > now || e.point && (e.start >= now || e.kind === 'personal' && e.dateLocal >= date))).sort((a, b) => a.start - b.start || a.key.localeCompare(b.key))[0]
+  const activity = upcomingActivities(entries, now, date)[0]
   const deadlines = entries.filter(e => e.kind === 'deadline' && !e.done).sort((a, b) => compareDeadlines(a, b) || a.key.localeCompare(b.key))
   const today = model.tasks.filter(task => pending(task) && (task.deadlineLocal?.slice(0, 10) === date || entries.some(e => e.kind === 'session' && e.taskId === task.id && e.start < bounds.end && e.end > bounds.start)))
   const deadline = deadlines.find(e => upcomingDeadline(e, model.now)) || deadlines.at(-1)
@@ -65,7 +73,11 @@ export function createDailyOverview(actions) {
   const replanControl = button('Se forslag til ny tid', 'status:replan', () => !statusTask ? actions.open() : statusTask.completed ? actions.summary('ready') : actions.replan())
   return { render(model) {
     grid.hidden = host.hidden = planHost.hidden = model.view !== 'overview' || !model.readable || !(model.tasks.length || model.sessions?.length || model.planner?.courses?.length || model.planner?.events?.length); if (host.hidden) return
-    const now = +model.now, date = calendarToday(model.now), data = dailyOverview(model), entries = calendarEntries(model), status = dailyStatus(model, planPreview), next = JSON.stringify([date, data, entries, status, model.planner?.courses, model.capacity, model.editing, data.activity && data.activity.start <= +model.now, data.rows.map(row => row.sessions.map(s => [s.start <= +model.now, s.end <= +model.now]))]); if (signature === next) return; signature = next
+    const now = +model.now, date = calendarToday(model.now), data = dailyOverview(model), entries = calendarEntries(model), status = dailyStatus(model, planPreview)
+    const upcoming = upcomingActivities(entries, now, date).slice(0, 3)
+    const next = JSON.stringify([date, data, entries, status, model.planner?.courses, model.capacity, model.editing, upcoming.map(entry => entry.key), data.activity && data.activity.start <= now, data.rows.map(row => row.sessions.map(s => [s.start <= now, s.end <= now]))])
+    if (signature === next) return
+    signature = next
     const focused = host.contains(document.activeElement) || planHost.contains(document.activeElement) ? document.activeElement.dataset.dailyKey : null
     const opened = new Set([...planHost.querySelectorAll('details[open]')].map(node => node.dataset.dailyMenu))
     const companion = document.createElement('img'); companion.src = '/brand/notebook.svg'; companion.alt = ''; companion.width = companion.height = 44
@@ -77,7 +89,6 @@ export function createDailyOverview(actions) {
     planHost.replaceChildren(el('h2', 'Neste på planen'))
     const visibleRows = data.rows.slice(0, 3), firstToday = data.rows.find(row => data.today.some(task => task.id === row.task.id))
     if (firstToday && !visibleRows.includes(firstToday)) visibleRows[Math.max(0, visibleRows.length - 1)] = firstToday
-    const upcoming = entries.filter(entry => !entry.cancelled && ['teaching', 'personal', 'session'].includes(entry.kind) && (entry.end > +model.now || entry.point && (entry.start >= +model.now || entry.kind === 'personal' && entry.dateLocal >= date))).sort((a, b) => a.start - b.start || a.key.localeCompare(b.key)).slice(0, 3)
     const upcomingKeys = new Set(upcoming.map(entry => entry.key))
     if (upcoming.length) {
       planHost.append(el('h3', 'Kommende aktiviteter'))
