@@ -114,7 +114,7 @@ function currentPlanPreview(state, template, now, preservedSessions = []) {
     const range = getRemainingRange(task) || { minMinutes: 0, maxMinutes: null }
     const after = Math.max(floor, ...(task.dependencyIds || []).map(id => doneAt.get(id) || floor))
     const intervals = (taskIntervals.get(task.id) || []).filter(interval => !conflictingReservations.has(interval.sessionId) && (after === floor || interval.reservationStart >= after))
-    const usable = blocked ? [] : wholeMinuteIntervals(intervals)
+    const usable = blocked ? [] : wholeMinuteIntervals(intervals).sort((a, b) => a.start - b.start)
     const minimum = range.maxMinutes ?? range.minMinutes
     const needsWholeReservation = task.splittable === false && minimum > 0
     const fitsReservationCount = !needsWholeReservation || futureReservations.get(task.id) === 1

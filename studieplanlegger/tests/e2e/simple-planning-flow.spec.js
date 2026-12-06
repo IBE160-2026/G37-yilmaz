@@ -40,6 +40,52 @@ test('P02 oppgaveforslag beholder en gyldig avhengig økt og lar ukeplanen bli a
   expect((await stored(page)).sessions).toEqual(sessions)
 })
 
+for (const order of ['morgenøkten først', 'ettermiddagsøkten først']) {
+  test(`Behold dagens plan vurderer forutsetninger med ${order}`, async ({ page }) => {
+    const prerequisite = task('A', { remainingMinutes: 60 })
+    const dependent = task('B', { remainingMinutes: 30, dependencyIds: [prerequisite.id] })
+    const dateLocal = '2026-09-26'
+    const morning = { id: 'morning-A', taskId: prerequisite.id, dateLocal, startTime: '09:00', endTime: '09:30' }
+    const afternoon = { id: 'afternoon-A', taskId: prerequisite.id, dateLocal, startTime: '14:00', endTime: '14:30' }
+    const beforePrerequisite = { id: 'reserved-B', taskId: dependent.id, dateLocal, startTime: '10:00', endTime: '10:30' }
+    const prerequisiteSessions = order === 'morgenøkten først' ? [morning, afternoon] : [afternoon, morning]
+    await seed(page, {
+      schemaVersion: 1,
+      tasks: [prerequisite, dependent],
+      sessions: [...prerequisiteSessions, beforePrerequisite],
+      workWindows: [{ id: 'available', start: `${dateLocal}T09:00:00+02:00`, end: `${dateLocal}T16:00:00+02:00` }],
+      onboarding: { dismissed: true, completed: true },
+    })
+    await navigate(page, 'capacity')
+    const comparison = page.getByRole('dialog', { name: 'Realistisk planforslag' })
+    const current = comparison.locator('article').filter({
+      has: page.getByRole('heading', { name: 'Behold dagens plan', exact: true }),
+    })
+    async function openComparison() {
+      await page.getByRole('button', { name: 'Sammenlign planer', exact: true }).click()
+      await comparison.locator('summary').getByText('Sammenlign planalternativer', { exact: true }).click()
+      await comparison.getByRole('button', { name: 'Sammenlign planalternativer', exact: true }).click()
+      await expect(current).toBeVisible()
+    }
+
+    await openComparison()
+    await expect.soft(current).toContainText(' · 30 min mangler · ')
+    await comparison.getByRole('button', { name: 'Ikke nå', exact: true }).click()
+
+    await page.getByRole('button', { name: /^Rediger økt: Studieøkt .* kl\. 10:00–10:30$/ }).click()
+    const form = page.locator('#session-form')
+    await expect(form.getByLabel('Reserver for oppgave (valgfritt)')).toHaveValue(dependent.id)
+    await form.getByLabel('Start (24 timer)', { exact: true }).fill('15:00')
+    await form.getByLabel('Slutt (24 timer)', { exact: true }).fill('15:30')
+    await form.getByRole('button', { name: 'Lagre studieøkt', exact: true }).click()
+    await expect(form).toBeHidden()
+    await expect(page.getByRole('button', { name: /^Rediger økt: Studieøkt .* kl\. 15:00–15:30$/ })).toBeVisible()
+
+    await openComparison()
+    await expect(current).toContainText(' · 0 min mangler · ')
+  })
+}
+
 test('P08 Start bevarer ukjent øvre anslag i en deløkt på 30 minutter', async ({ page }) => {
   const remainingEstimate = { minMinutes: 241, maxMinutes: null }
   const assignment = task('delbar-lang', { remainingEstimate, splittable: true })
