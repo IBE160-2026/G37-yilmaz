@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { freeze, instrumentWrites, key, navigate, reveal, saved, writes } from './helpers.js'
+import { freeze, instrumentWrites, key, navigate, openMenu, reveal, row, saved, seed, writes } from './helpers.js'
 
 // Synthetic reproductions of the 2026-11-04 text-registration report. Each
 // Playwright test gets a fresh browser context; only setup seeds localStorage.
@@ -30,6 +30,125 @@ async function unchanged(page, before) {
   expect(await saved(page)).toEqual(before)
   expect(await writes(page)).toEqual([])
 }
+
+// Seed a legacy task whose original estimate must survive every remaining-work edit.
+const report = { id: 'synthetic-report', title: 'Rapport', course: '', deadlineLocal: '', estimatedMinutes: 180, completed: false }
+const clearReport = 'Sett gjenstående arbeid på Rapport til vet ikke'
+
+test('a completed task shows its stored remaining estimate before explicitly saving zero', async ({ page }) => {
+  const task = { ...report, completed: true, remainingMinutes: 75 }
+  await seed(page, [task], { view: 'all', now: fixedNow })
+  const { registration } = await propose(page, 'Sett gjenstående arbeid på Rapport til 0 min')
+  await expect(registration.locator('.text-registration-old-value')).toHaveText('Fra: 1 time og 15 min')
+  await registration.getByRole('button', { name: 'Lagre endring' }).click()
+  await expect(registration.getByRole('status')).toContainText('Oppgaven «Rapport» er oppdatert.')
+  await page.reload()
+  expect((await saved(page)).tasks).toEqual([{ ...task, remainingMinutes: 0 }])
+})
+
+async function logMoreWork(page, remainingChoice) {
+  await openMenu(page, report.title)
+  await row(page, report.title).getByRole('button', { name: /Registrer arbeid/ }).click()
+  const dialog = page.getByRole('dialog', { name: 'Hva skjedde?' })
+  await dialog.getByRole('radio', { name: 'Trenger mer tid' }).check()
+  await dialog.getByLabel('Faktisk arbeidstid (minutter, valgfritt)').fill('20')
+  await dialog.locator('[name=remainingChoice]').selectOption(remainingChoice)
+  await dialog.getByRole('button', { name: 'Lagre utfallet' }).click()
+  await expect(dialog).toBeHidden()
+}
+
+test('clearing a logged range survives reload and undo restores the work estimate and log', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await seed(page, [report], { view: 'all', now: fixedNow })
+  await logMoreWork(page, 'from60to120')
+  const before = await saved(page)
+  expect(before.tasks[0].remainingEstimate).toEqual({ minMinutes: 60, maxMinutes: 120 })
+  expect(before.workLogs[0].actualMinutes).toBe(20)
+
+  const { registration } = await propose(page, clearReport)
+  await expect.soft(registration.locator('.text-registration-old-value')).toHaveText('Fra: 1–2 timer')
+  await registration.getByRole('button', { name: 'Lagre endring' }).click()
+  await expect(registration.getByRole('status')).toContainText('Oppgaven «Rapport» er oppdatert.')
+  await page.reload()
+  const cleared = await saved(page)
+  expect(cleared.tasks[0]).toMatchObject({ estimatedMinutes: 180, remainingMinutes: null })
+  expect(cleared.tasks[0]).not.toHaveProperty('remainingEstimate')
+  expect(cleared.workLogs).toEqual(before.workLogs)
+
+  await propose(page, clearReport)
+  await expect(registration.locator('.text-registration-old-value')).toHaveText('Fra: ukjent')
+  await registration.getByRole('button', { name: 'Lagre endring' }).click()
+  await expect(registration.getByRole('status')).toContainText('Ingen endring å lagre.')
+  await unchanged(page, cleared)
+  await navigate(page, 'settings')
+  await (await reveal(page.locator('#settings-panel').getByRole('button', { name: 'Angre siste endring' }))).click()
+  await page.reload()
+  const undone = await saved(page)
+  expect(undone.tasks).toEqual(before.tasks)
+  expect(undone.workLogs).toEqual(before.workLogs)
+})
+
+test('a blank proposal field preserves an open-ended estimate until explicitly cleared', async ({ page }) => {
+  const task = { ...report, remainingEstimate: { minMinutes: 241, maxMinutes: null } }
+  await seed(page, [task], { view: 'all', now: fixedNow })
+  const before = await saved(page)
+  const { registration } = await propose(page, clearReport)
+  await expect(registration.locator('.text-registration-old-value')).toHaveText('Fra: mer enn 4 timer')
+  await registration.getByLabel('Nytt gjenstående arbeid').fill('')
+  const confirm = registration.getByRole('button', { name: 'Lagre endring' })
+  await confirm.click()
+  await expect(registration.getByRole('status')).toContainText('Ingen endring å lagre.')
+  await unchanged(page, before)
+  await propose(page, clearReport)
+  await confirm.click()
+  await expect(registration.getByRole('status')).toContainText('Oppgaven «Rapport» er oppdatert.')
+  await page.reload()
+  expect((await saved(page)).tasks).toEqual([{ ...report, remainingMinutes: null }])
+})
+
+test('a newer occurrence of the same deadline rejects the selected duplicate’s open proposal', async ({ page }) => {
+  const selected = { ...report, deadlineLocal: '2027-10-31T02:30', deadlineDisambiguation: 'earlier' }
+  await seed(page, [selected, { ...report, id: 'other-report' }], { view: 'all', now: fixedNow })
+  const { registration } = await propose(page, 'Endre fristen for Rapport til 9. desember 2027')
+  await registration.getByLabel('Hvilken oppgave?').selectOption(selected.id)
+  await expect(registration.locator('.text-registration-old-value')).toHaveText('Fra: 2027-10-31T02:30 (første forekomst)')
+  const item = page.locator(`#task-list > li[data-task-id="${selected.id}"]`)
+  await item.locator('.task-menu > summary').click()
+  await item.getByRole('button', { name: 'Rediger «Rapport»' }).click()
+  await (await reveal(page.locator('#deadlineDisambiguation'))).selectOption('later')
+  await page.locator('#task-form').getByRole('button', { name: 'Lagre', exact: true }).click()
+  const newer = await saved(page), count = (await writes(page)).length
+  expect(newer.tasks[0]).toMatchObject({ deadlineLocal: selected.deadlineLocal, deadlineDisambiguation: 'later' })
+  const confirm = registration.getByRole('button', { name: 'Lagre endring' })
+  await confirm.click()
+  await expect(registration.getByRole('status')).toContainText('Verdien er endret siden forslaget')
+  await expect(confirm).toBeFocused()
+  expect(await writes(page)).toHaveLength(count)
+  await page.reload()
+  expect(await saved(page)).toEqual(newer)
+})
+
+test('a newer work-log range rejects an open proposal even with identical remainingMinutes', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await seed(page, [report], { view: 'all', now: fixedNow })
+  await logMoreWork(page, 'from60to120')
+  const first = await saved(page)
+  const { registration } = await propose(page, clearReport)
+  await logMoreWork(page, 'from120to240')
+  const newer = await saved(page)
+  expect(newer.tasks[0].remainingMinutes).toBe(first.tasks[0].remainingMinutes)
+  expect(newer.tasks[0].remainingEstimate).toEqual({ minMinutes: 120, maxMinutes: 240 })
+  const priorWrites = (await writes(page)).length
+  const confirm = registration.getByRole('button', { name: 'Lagre endring' })
+  await confirm.focus()
+  await page.keyboard.press('Enter')
+  await expect(registration.getByRole('status')).toContainText('Verdien er endret siden forslaget')
+  await expect(confirm).toBeFocused()
+  await expect(registration.getByLabel('Nytt gjenstående arbeid')).toHaveValue('vet ikke')
+  expect(await writes(page)).toHaveLength(priorWrites)
+  await page.reload()
+  expect(await saved(page)).toEqual(newer)
+})
 
 async function confirm(page, registration, kind, title, expectedWrites = 1) {
   await registration.getByRole('button', { name: kind === 'activity' ? 'Legg til aktivitet' : 'Legg til oppgave', exact: true }).click()

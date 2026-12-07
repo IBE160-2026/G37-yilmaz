@@ -312,6 +312,19 @@ describe('recognized sources and all outgoing fetches', () => {
     expect(fetchTextImpl).toHaveBeenCalledOnce()
   })
 
+  it('reads an emnekatalog card from the current UiB origin through the hosted handler', async () => {
+    const catalogue = 'https://www.uib.no/studier/emner'
+    const fetchTextImpl = vi.fn(async input => {
+      expect(String(input)).toBe(catalogue + '?keywords=SYN729')
+      return '<article class="card--study"><h3 class="card__title"><a href="/studier/emner/syn729">Syntetisk emne</a></h3><div class="card__meta"><div>SYN729</div></div></article>'
+    })
+    const result = await request({
+      path: '/api/import/providers/uib/search?q=SYN729&semester=autumn&year=2026', method: 'GET', dependencies: { fetchTextImpl },
+    })
+    expect(result.body).toMatchObject({ status: 'ok', results: [{ code: 'SYN729', sourceUrl: catalogue + '/syn729', sourceRecordId: 'syn729' }] })
+    expect(fetchTextImpl).toHaveBeenCalledOnce()
+  })
+
   it('does not expose malformed upstream JSON through the real NTNU provider catch boundary', async () => {
     const syntheticSecret = 'SYNTHETIC_UPSTREAM_SECRET_729'
     const result = await request({

@@ -15,7 +15,7 @@ const samples = [
   ['uio', 'IN1000', /IN1000.*undervisningstermin 1/, 1440],
   ['uia', 'IS-100', /IS-100.*undervisningstermin 1/, 390],
   ['hiof', 'ITF10219', /ITF10219.*undervisningstermin 1/, 390],
-  ['ldh', 'BSY-121A', /BSY-121A.*2026.*Høst/i, 390],
+  ['ldh', 'BSY-121A', /^BSY-121A\s+2026\s+Høst$/i, 390],
   ['steiner', 'D-MAT1.1', /D-MAT1\.1.*2026.*HØST/i, 390],
   ['hivolda', 'ANI161', /ANI161.*2026.*HØST/i, 1440],
   ['kristiania', 'PGR102', /PGR102.*2026.*HØST/i, 390, '161320.5'],
@@ -63,7 +63,8 @@ for (const [institution, code, objectLabel, width, expectedSourceObjectId] of sa
     expect(selected, JSON.stringify(items)).toBeTruthy()
     // An exact code match may be proposed by the UI, but import still requires
     // this explicit source selection, activity selection and confirmation.
-    expect(['', selected.value]).toContain(await options.inputValue())
+    if (institution === 'ldh' && search.results.length > 1) await expect(options).toHaveValue('')
+    else expect(['', selected.value]).toContain(await options.inputValue())
     selectedLabel = selected.label
     await options.selectOption(selected.value)
     const calendarResponse = page.waitForResponse(endpoint('teaching-calendar'))

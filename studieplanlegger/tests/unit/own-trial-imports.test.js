@@ -18,7 +18,7 @@ describe('owner-trial import distinctions', () => {
     expect(empty.detail).toContain('bekrefter ikke at emnet mangler undervisning')
     const event = 'BEGIN:VEVENT\r\nUID:synthetic\r\nSUMMARY:Synthetic teaching\r\nDTSTART:20260115T090000Z\r\nDTEND:20260115T100000Z\r\nEND:VEVENT\r\n'
     expect(teachingCalendarResult(parse(event))).toMatchObject({ status: 'empty', detail: expect.stringContaining('ingen økter i valgt semester') })
-    expect(() => teachingCalendarResult(parse(event.replace('DTSTART:20260115T090000Z', 'DTSTART:not-a-date')))).toThrow(/importfeil/)
+    expect(() => teachingCalendarResult(parse(event.replace('DTSTART:20260115T090000Z', 'DTSTART:not-a-date')))).toThrow(/kalenderens 1 oppføring\..*importfeil/s)
     expect(teachingCalendarResult(parse(event.replaceAll('20260115', '20261030')))).toEqual({ status: 'success', detail: '' })
     expect(teachingStatusLabel('unsupported')).toContain('støttes ikke')
     expect(teachingCheckText({ status: 'empty', lastAttempt: '2026-10-29T18:00:00Z' })).toContain('valgt offentlig kalender')

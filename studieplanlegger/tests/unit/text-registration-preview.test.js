@@ -12,6 +12,16 @@ const edited = (current, values = {}) => editTextRegistrationProposal(current, {
 describe('edited registration summaries and saved values', () => {
   const courses = [{ id: 'synthetic-course', code: 'IBE160', name: 'Syntetisk emne' }]
 
+  it('previews the saved range for the selected task with a duplicate title', () => {
+    const tasks = [
+      { id: 'first', title: 'Rapport', remainingMinutes: null, remainingEstimate: { minMinutes: 60, maxMinutes: 120 } },
+      { id: 'second', title: 'Rapport', estimatedMinutes: 90 },
+    ]
+    const current = parseTextRegistration('Sett gjenstående arbeid på Rapport til vet ikke', { tasks, now }).proposal
+    expect(editTextRegistrationProposal(current, { taskId: 'first' }).oldValue).toEqual({ minMinutes: 60, maxMinutes: 120 })
+    expect(editTextRegistrationProposal(current, { taskId: 'second' }).oldValue).toEqual({ minMinutes: 90, maxMinutes: 90 })
+  })
+
   it('normalizes the edited task title, work, deadline and exact course without mutating the proposal', () => {
     const current = proposal('Syntetisk oppgave arbeid 30 min'), before = structuredClone(current)
     const pending = edited(current, { title: '  Ny syntetisk oppgave  ', course: ' syntetisk emne ', remainingInput: '1,5 timer', deadlineInput: '2026-11-06T09:30' })

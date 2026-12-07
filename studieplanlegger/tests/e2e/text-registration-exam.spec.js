@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { freeze, instrumentWrites, key, navigate, openTaskDetails } from './helpers.js'
+import { deleteTask, freeze, instrumentWrites, key, navigate, openRowMenu, openTaskDetails, raw, saved, save, writes } from './helpers.js'
 
 const course = { id: 'c1', name: 'Digitalisering', code: 'IBE160', university: 'Testuniversitetet', notes: '', semester: 'autumn', year: 2026, credits: 10 }
 const secondCourse = { ...course, id: 'c2', name: 'Matematikk', code: 'MAT100' }
@@ -16,6 +16,140 @@ async function installState(page, { tasks = [], events = [], courses = [course] 
   await disclosure.locator(':scope > summary').click()
   await expect(page.locator('#text-registration').getByLabel('Skriv hva du vil legge til eller endre')).toBeVisible()
 }
+
+async function addReport(page) {
+  const create = page.locator('#new-task')
+  if (await create.isVisible()) await create.click()
+  else await page.getByRole('button', { name: 'Legg til første oppgave' }).click()
+  await page.locator('#title').fill('Rapport')
+  await save(page).click()
+}
+
+async function proposeDeadline(registration, title = 'Rapport') {
+  await registration.getByLabel('Skriv hva du vil legge til eller endre').fill(`Endre fristen for ${title} til 9. desember 2027`)
+  await registration.getByRole('button', { name: 'Lag forslag' }).click()
+}
+
+async function expectMissingTarget(page, registration, survivorId) {
+  const before = await raw(page)
+  const count = (await writes(page)).length
+  const confirm = registration.getByRole('button', { name: 'Lagre endring' })
+  await confirm.focus()
+  await confirm.press('Enter')
+  const feedback = await registration.getByRole('status').innerText()
+  const draftVisible = await registration.getByLabel('Ny frist').isVisible()
+  if (draftVisible) {
+    await expect(confirm).toBeFocused()
+    await expect(registration.getByLabel('Ny frist')).toHaveValue('2027-12-09')
+  }
+  const attemptedWrites = (await writes(page)).length - count
+  await page.reload()
+  const tasks = (await saved(page)).tasks.map(({ id, deadlineLocal }) => ({ id, deadlineLocal }))
+  expect({ feedback, draftVisible, attemptedWrites, tasks }).toEqual({
+    feedback: expect.stringContaining('Lag et nytt forslag'), draftVisible: true, attemptedWrites: 0,
+    tasks: [{ id: survivorId, deadlineLocal: '' }],
+  })
+  expect(await raw(page)).toBe(before)
+}
+
+test('recreating Rapport with a new ID preserves the replacement and undo history on stale confirmation', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await freeze(page, '2026-12-07T12:00:00+01:00')
+  await instrumentWrites(page)
+  await page.goto('/')
+  await navigate(page, 'all')
+  await addReport(page)
+  const original = (await saved(page)).tasks[0]
+  expect(original.deadlineLocal).toBe('')
+  const registration = page.locator('#text-registration')
+  await registration.locator('summary').first().click()
+  await proposeDeadline(registration)
+  await deleteTask(page, 'Rapport')
+  await addReport(page)
+  const replacement = (await saved(page)).tasks[0]
+  expect(replacement.id).not.toBe(original.id)
+  await expectMissingTarget(page, registration, replacement.id)
+
+  await navigate(page, 'all')
+  await registration.locator('summary').first().click()
+  await proposeDeadline(registration)
+  const count = (await writes(page)).length
+  await registration.getByRole('button', { name: 'Lagre endring' }).click()
+  expect(await writes(page)).toHaveLength(count + 1)
+  expect((await saved(page)).tasks).toMatchObject([{ id: replacement.id, deadlineLocal: '2027-12-09' }])
+  await registration.getByRole('button', { name: 'Angre', exact: true }).click()
+  expect((await saved(page)).tasks).toEqual([replacement])
+})
+
+for (const clearSelection of [false, true]) test(`deleting the explicitly selected duplicate preserves its namesake with selection ${clearSelection ? 'cleared' : 'retained'}`, async ({ page }) => {
+  await freeze(page, '2026-12-07T12:00:00+01:00')
+  const duplicates = [baseTask('first'), baseTask('second', 'c2', 'MAT100')].map(task => ({ ...task, title: 'Rapport', deadlineLocal: '' }))
+  await installState(page, { tasks: duplicates, courses: [course, secondCourse] })
+  const registration = page.locator('#text-registration')
+  await proposeDeadline(registration, 'rapporten')
+  const options = registration.getByLabel('Hvilken oppgave?')
+  await options.selectOption({ label: 'MAT100 · ingen frist' })
+  await expect(options).toHaveValue('second')
+  const name = registration.getByLabel('Oppgavenavn (må matche nøyaktig)')
+  await expect(name).not.toBeEditable()
+  await expect(name).toHaveValue('Rapport')
+  await navigate(page, 'all')
+  const selected = page.locator('[data-task-id="second"]').filter({ has: page.getByRole('heading', { name: 'Rapport' }) })
+  await openRowMenu(selected)
+  page.once('dialog', dialog => dialog.accept())
+  await selected.getByRole('button', { name: 'Slett «Rapport»' }).click()
+  if (clearSelection) await options.selectOption({ label: 'Velg oppgave' })
+  await expectMissingTarget(page, registration, 'first')
+})
+
+test('an unresolved proposal accepts a corrected task name before first binding', async ({ page }) => {
+  await freeze(page, '2026-12-07T12:00:00+01:00')
+  const prefix = { ...baseTask('prefix'), title: 'Rap' }
+  await installState(page, { tasks: [prefix, { ...baseTask('correct'), title: 'Rapport', deadlineLocal: '2027-11-30' }] })
+  const registration = page.locator('#text-registration')
+  await proposeDeadline(registration, 'Rappotr')
+  await expect(registration.getByRole('status')).toContainText('Korriger oppgavenavnet')
+  const confirm = registration.getByRole('button', { name: 'Lagre endring' })
+  await confirm.click()
+  await expect(registration.getByRole('status')).toContainText('Korriger oppgavenavnet, eller lag et nytt forslag')
+  expect(await writes(page)).toEqual([])
+  const name = registration.getByLabel('Oppgavenavn (må matche nøyaktig)')
+  await name.fill('')
+  await name.pressSequentially('Rapport')
+  await expect(registration.locator('.text-registration-old-value')).toHaveText('Fra: 2027-11-30')
+  await expect(registration.getByRole('status')).toHaveText('')
+  await confirm.click()
+  await expect(registration.getByRole('status')).toContainText('er oppdatert')
+  expect(await writes(page)).toHaveLength(1)
+  await page.reload()
+  expect((await saved(page)).tasks).toMatchObject([prefix, { id: 'correct', deadlineLocal: '2027-12-09' }])
+})
+
+test('correcting a task name previews its saved estimate and keeps its identity after replacement', async ({ page }) => {
+  await freeze(page, '2026-12-07T12:00:00+01:00')
+  await installState(page, { tasks: [{ ...baseTask('correct'), title: 'Rapport', remainingMinutes: 75 }] })
+  const registration = page.locator('#text-registration')
+  await registration.getByLabel('Skriv hva du vil legge til eller endre').fill('Sett gjenstående arbeid på Rappotr til vet ikke')
+  await registration.getByRole('button', { name: 'Lag forslag' }).click()
+  await registration.getByLabel('Oppgavenavn (må matche nøyaktig)').fill('Rapport')
+  await expect(registration.locator('.text-registration-old-value')).toHaveText('Fra: 1 time og 15 min')
+  expect(await writes(page)).toEqual([])
+
+  await navigate(page, 'all')
+  await deleteTask(page, 'Rapport')
+  await addReport(page)
+  const before = await raw(page)
+  const count = (await writes(page)).length
+  await registration.getByLabel('Oppgavenavn (må matche nøyaktig)').fill('Rapport ')
+  const confirm = registration.getByRole('button', { name: 'Lagre endring' })
+  await confirm.press('Enter')
+  await expect(registration.getByRole('status')).toContainText('Lag et nytt forslag')
+  await expect(registration.locator('.text-registration-old-value')).toHaveText('Fra: 1 time og 15 min')
+  await expect(confirm).toBeFocused()
+  expect(await writes(page)).toHaveLength(count)
+  await page.reload()
+  expect(await raw(page)).toBe(before)
+})
 
 test('renaming a pending target with unchanged ID and value rejects stale identity and keeps the proposal editable', async ({ page }) => {
   await freeze(page, '2026-09-29T12:00:00+02:00')
@@ -39,6 +173,11 @@ test('renaming a pending target with unchanged ID and value rejects stale identi
   await expect(registration.getByLabel('Ny frist')).toHaveValue('2026-10-13')
   await registration.getByLabel('Oppgavenavn (må matche nøyaktig)').fill('Omdøpt rapport')
   await expect(registration.getByLabel('Oppgavenavn (må matche nøyaktig)')).toHaveValue('Omdøpt rapport')
+  await registration.getByRole('button', { name: 'Lagre endring' }).click()
+  await expect(registration.getByRole('status')).toContainText('identitet')
+  expect(await page.evaluate(() => window.writeAttempts.length)).toBe(writes)
+  await page.reload()
+  expect(await raw(page)).toBe(before)
 })
 
 test('timed task proposals confirm ISO clocks and selected years preserve the clock', async ({ page }) => {
