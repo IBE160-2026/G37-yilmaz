@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseOsloDeadline, parseRemainingMinutes, parseTextRegistration, textRegistrationEditDraft } from '../../src/text-registration.js'
-import { editTask } from '../../src/tasks.js'
+import { editTask, getRemainingRange } from '../../src/tasks.js'
 
 const now = new Date('2026-09-29T10:00:00Z')
 const tasks = [{ id: 't1', title: 'Les kapittel 4', course: 'IBE160', deadlineLocal: '2026-10-01', remainingMinutes: 60, estimatedMinutes: null, completed: false }]
@@ -11,6 +11,7 @@ describe('local rule-based text registration', () => {
     const saved = { ...tasks[0], deadlineLocal: '2027-10-31T02:30', deadlineDisambiguation: occurrence }
     const before = structuredClone(saved)
     const proposal = parseTextRegistration('Endre fristen for Les kapittel 4 til 31.10.2027 kl. 02:45', { tasks: [saved], courses, now }).proposal
+    expect(proposal.oldValue).toEqual({ deadlineLocal: saved.deadlineLocal, deadlineDisambiguation: occurrence })
     const changed = textRegistrationEditDraft(saved, proposal.action, proposal.deadlineLocal)
     expect(changed).not.toHaveProperty('deadlineDisambiguation')
     expect(editTask([saved], saved.id, changed)).toMatchObject({ ok: false, errors: { deadlineDisambiguation: expect.stringContaining('to ganger') } })
@@ -108,8 +109,26 @@ describe('local rule-based text registration', () => {
   })
 
   it('carries old values for stale-safe changes', () => {
-    expect(parseTextRegistration('Endre fristen for Les kapittel 4 til 02.10.2026', { tasks, courses, now }).proposal).toMatchObject({ action: 'deadline', taskId: 't1', oldValue: '2026-10-01', deadlineLocal: '2026-10-02' })
-    expect(parseTextRegistration('Sett gjenstående arbeid for Les kapittel 4 til 2 timer', { tasks, courses, now }).proposal).toMatchObject({ action: 'remaining', oldValue: 60, remainingMinutes: 120 })
+    expect(parseTextRegistration('Endre fristen for Les kapittel 4 til 02.10.2026', { tasks, courses, now }).proposal).toMatchObject({ action: 'deadline', taskId: 't1', oldValue: { deadlineLocal: '2026-10-01' }, deadlineLocal: '2026-10-02' })
+    expect(parseTextRegistration('Sett gjenstående arbeid for Les kapittel 4 til 2 timer', { tasks, courses, now }).proposal).toMatchObject({ action: 'remaining', oldValue: { minMinutes: 60, maxMinutes: 60 }, remainingMinutes: 120 })
+  })
+
+  it.each([
+    ['exact', { remainingMinutes: 45 }, { minMinutes: 45, maxMinutes: 45 }],
+    ['bounded', { remainingMinutes: null, remainingEstimate: { minMinutes: 60, maxMinutes: 120 } }, { minMinutes: 60, maxMinutes: 120 }],
+    ['open', { remainingEstimate: { minMinutes: 241, maxMinutes: null } }, { minMinutes: 241, maxMinutes: null }],
+    ['already unknown', { remainingMinutes: null }, null],
+    ['legacy', {}, { minMinutes: 180, maxMinutes: 180 }],
+  ])('captures the %s estimate and clears only remaining work', (_label, fields, oldValue) => {
+    const saved = { id: 'synthetic-task', title: 'Rapport', course: '', deadlineLocal: '', estimatedMinutes: 180, completed: false, ...fields }
+    const proposal = parseTextRegistration('Sett gjenstående arbeid på Rapport til vet ikke', { tasks: [saved], now }).proposal
+    expect(proposal.oldValue).toEqual(oldValue)
+    const cleared = editTask([saved], saved.id, textRegistrationEditDraft(saved, proposal.action, proposal.remainingMinutes)).tasks[0]
+    expect(cleared).toMatchObject({ estimatedMinutes: 180, remainingMinutes: null })
+    expect(cleared).not.toHaveProperty('remainingEstimate')
+    expect(getRemainingRange(cleared)).toBeNull()
+    const deadlineEdit = editTask([saved], saved.id, textRegistrationEditDraft(saved, 'deadline', '2027-12-09')).tasks[0]
+    expect(getRemainingRange(deadlineEdit)).toEqual(oldValue)
   })
 
   it('rejects ambiguity and multiple actions without partial execution', () => {

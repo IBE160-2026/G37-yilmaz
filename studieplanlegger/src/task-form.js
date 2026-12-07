@@ -1,5 +1,5 @@
 import { validateCourse, semesterLabel, osloYear } from './planner.js'
-import { formatEstimateRange } from './tasks.js'
+import { formatEstimateRange, getStoredRemainingRange } from './tasks.js'
 import { personalEstimate } from './personal-estimates.js'
 import { nameFirstLabel, sortByVisibleName } from './name-sort.js'
 import { applyCourseColor, resolvedCourseId } from './course-colors.js'
@@ -90,8 +90,8 @@ export function createTaskForm(form) {
       editingTask = task; remainingTouched = false; pending = null; options(); selectedLabel = task?.course || ''; input.value = selectedLabel; selector.value = task?.courseId || ''; inline.open = false; extra.open = Boolean(task?.id); inline.querySelector('[role=alert]').textContent = ''
       updateCourseColor()
       const range = task?.remainingEstimate
-      const exact = task?.remainingMinutes !== undefined ? task.remainingMinutes : task?.estimatedMinutes
-      remainingInput.value = range ? '' : exact ?? ''
+      const estimate = task && getStoredRemainingRange(task)
+      remainingInput.value = range ? '' : estimate?.minMinutes ?? ''
       remainingInput.placeholder = range ? formatEstimateRange(range) : 'Vet ikke'
       const deps = form.elements.dependencyIds; deps.replaceChildren(); dependencyStatus.textContent = ''; dependencyStatus.hidden = true
       for (const candidate of model?.tasks || []) if (candidate.id !== task?.id) { const option = new Option(candidate.title, candidate.id); option.selected = Boolean(task?.dependencyIds?.includes(candidate.id)); deps.append(option) }

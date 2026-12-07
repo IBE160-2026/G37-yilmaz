@@ -218,6 +218,11 @@ export function validEstimateRange(value) {
 
 export function getRemainingRange(task) {
   if (task.completed || task.submitted) return { minMinutes: 0, maxMinutes: 0 }
+  return getStoredRemainingRange(task)
+}
+
+// Editors show the saved estimate even when planning treats completed work as zero.
+export function getStoredRemainingRange(task) {
   if (validEstimateRange(task.remainingEstimate)) return { ...task.remainingEstimate }
   const exact = task.remainingMinutes !== undefined ? task.remainingMinutes : task.estimatedMinutes
   return Number.isSafeInteger(exact) && exact >= 0 ? { minMinutes: exact, maxMinutes: exact } : null
