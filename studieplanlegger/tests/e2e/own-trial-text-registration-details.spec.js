@@ -35,6 +35,17 @@ async function unchanged(page, before) {
 const report = { id: 'synthetic-report', title: 'Rapport', course: '', deadlineLocal: '', estimatedMinutes: 180, completed: false }
 const clearReport = 'Sett gjenstående arbeid på Rapport til vet ikke'
 
+test('a completed task shows its stored remaining estimate before explicitly saving zero', async ({ page }) => {
+  const task = { ...report, completed: true, remainingMinutes: 75 }
+  await seed(page, [task], { view: 'all', now: fixedNow })
+  const { registration } = await propose(page, 'Sett gjenstående arbeid på Rapport til 0 min')
+  await expect(registration.locator('.text-registration-old-value')).toHaveText('Fra: 1 time og 15 min')
+  await registration.getByRole('button', { name: 'Lagre endring' }).click()
+  await expect(registration.getByRole('status')).toContainText('Oppgaven «Rapport» er oppdatert.')
+  await page.reload()
+  expect((await saved(page)).tasks).toEqual([{ ...task, remainingMinutes: 0 }])
+})
+
 async function logMoreWork(page, remainingChoice) {
   await openMenu(page, report.title)
   await row(page, report.title).getByRole('button', { name: /Registrer arbeid/ }).click()

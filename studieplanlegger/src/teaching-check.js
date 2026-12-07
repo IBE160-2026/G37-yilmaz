@@ -21,7 +21,8 @@ export function teachingCalendarResult(parsed) {
   const rejected = (parsed.accounting?.rejected || 0) + (parsed.accounting?.partial || 0), occurrences = parsed.accounting?.rejectedOccurrences || 0
   if (!parsed.events.length && (rejected || occurrences)) {
     const reasons = [...new Set(parsed.warnings)].slice(0, 3).join(' ')
-    const message = [`Ingen økter kunne importeres fra kalenderens ${parsed.accounting.total} oppføringer.`, reasons,
+    const total = parsed.accounting.total
+    const message = [`Ingen økter kunne importeres fra kalenderens ${total} ${total === 1 ? 'oppføring' : 'oppføringer'}.`, reasons,
       'Dette er en importfeil. Kontroller valgt timeplan hos lærestedet, eller registrer undervisningen manuelt.'].filter(Boolean).join(' ')
     throw Object.assign(new Error(message), { status: 'invalid-response' })
   }

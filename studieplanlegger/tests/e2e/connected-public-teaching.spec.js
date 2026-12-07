@@ -95,6 +95,7 @@ test('Lovisenberg requires an explicit calendar choice and preserves teaching wh
   await controls.options.selectOption({ label: invalid.label })
   await controls.load.click()
   const status = page.getByRole('status').filter({ hasText: 'importfeil' })
+  await expect(status).toContainText('kalenderens 2 oppføringer.')
   await expect(status).toContainText('ugyldig varighet')
   await expect(status).toContainText('mangler navn eller kilde-ID')
   await expect(preview).toBeHidden()

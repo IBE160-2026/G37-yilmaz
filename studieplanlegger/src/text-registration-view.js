@@ -83,10 +83,11 @@ export function createTextRegistrationView(host, actions) {
   const disclosure = node('details', '', 'text-registration-disclosure')
   disclosure.append(node('summary', 'Skriv en oppgave eller endring'), form, feedback, proposal)
   form.append(label, help, propose); host.append(disclosure)
-  let current = null, busy = false, lastModel = null, updateSummary = () => {}
+  let current = null, busy = false, lastModel = null, targetNotice = null, updateSummary = () => {}
 
   function show(parsed) {
     updateSummary = () => {}
+    targetNotice = null
     feedback.replaceChildren()
     if (!parsed.ok) for (const error of parsed.errors) feedback.append(node('p', error, 'field-error'))
     if (!parsed.proposal) { proposal.hidden = true; current = null; return }
@@ -126,6 +127,8 @@ export function createTextRegistrationView(host, actions) {
     } else {
       const isDeadline = current.action === 'deadline'
       const titleField = field('Oppgavenavn (må matche nøyaktig)', 'taskTitle', current.taskTitle)
+      const titleInput = titleField.querySelector('input')
+      if (!current.taskId) targetNotice = feedback.firstElementChild
       proposal.append(titleField)
       const oldLine = node('p', '', 'text-registration-old-value')
       oldLine.setAttribute('aria-live', 'polite')
@@ -136,22 +139,28 @@ export function createTextRegistrationView(host, actions) {
       }
       showOldValue(current.oldValue)
       if (current.taskChoices?.length) {
+        titleInput.readOnly = true
         const wrapper = node('label', '', 'text-registration-field'), select = document.createElement('select'); select.name = 'taskId'; select.append(new Option('Velg oppgave', ''))
         for (const choice of current.taskChoices) select.append(new Option(`${choice.course || 'Uten emne'} · ${choice.deadlineLocal || 'ingen frist'}`, choice.id))
-        select.addEventListener('change', () => showOldValue(current.taskChoices.find(item => item.id === select.value)?.oldValue))
+        select.addEventListener('change', () => {
+          const choice = current.taskChoices.find(item => item.id === select.value)
+          titleInput.value = choice?.title ?? current.taskTitle
+          showOldValue(choice?.oldValue)
+          if (choice) targetNotice.remove()
+          else feedback.append(targetNotice)
+        })
         wrapper.append(node('span', 'Hvilken oppgave?'), select); proposal.append(wrapper)
       } else if (!current.taskId) {
-        const titleInput = titleField.querySelector('input'), nameNotice = feedback.firstElementChild
         const bindTypedName = () => {
           const target = resolveExactTask(lastModel.tasks, titleInput.value)
           current.taskId = target.value?.id || ''
           current.originalTaskTitle = target.value?.title
           current.oldValue = target.ok ? textRegistrationValue(target.value, current.action) : undefined
           showOldValue(current.oldValue)
-          if (target.ok) nameNotice.remove()
+          if (target.ok) targetNotice.remove()
           else {
-            nameNotice.textContent = target.reason === 'ambiguous' ? 'Flere oppgaver har dette navnet. Lag et nytt forslag og velg riktig oppgave.' : 'Fant ingen oppgave med nøyaktig dette navnet. Korriger oppgavenavnet.'
-            if (!nameNotice.isConnected) feedback.append(nameNotice)
+            targetNotice.textContent = target.reason === 'ambiguous' ? 'Flere oppgaver har dette navnet. Lag et nytt forslag og velg riktig oppgave.' : 'Fant ingen oppgave med nøyaktig dette navnet. Korriger oppgavenavnet.'
+            if (!targetNotice.isConnected) feedback.append(targetNotice)
           }
         }
         titleInput.addEventListener('input', bindTypedName)
@@ -218,7 +227,13 @@ export function createTextRegistrationView(host, actions) {
     const edited = editTextRegistrationProposal(current, values)
     const result = actions.confirm(edited)
     busy = false
-    if (!result.ok) { confirmButton.disabled = false; feedback.replaceChildren(node('p', result.error, 'field-error')); window.scrollTo({ left: pageScroll.x, top: pageScroll.y, behavior: 'instant' }); confirmButton.focus({ preventScroll: true }); return }
+    if (!result.ok) {
+      const notice = !edited.taskId && targetNotice ? targetNotice : node('p', '', 'field-error')
+      notice.textContent = result.error
+      feedback.replaceChildren(notice)
+      confirmButton.disabled = false
+      window.scrollTo({ left: pageScroll.x, top: pageScroll.y, behavior: 'instant' }); confirmButton.focus({ preventScroll: true }); return
+    }
     current = null; proposal.hidden = true; input.value = ''
     const receipt = node('p', result.message); feedback.replaceChildren(receipt)
     if (result.undoable !== false) {
