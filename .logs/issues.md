@@ -8,7 +8,7 @@ Prosjekteieren bekreftet resultatene fra [prøvene som ble gjentatt 1. november]
 
 ### Kjente tekniske begrensninger
 
-- [ ] 2026-12-07 [Leveringskontroll](973-2026-12-07-10-33-31-ajour-leveringskontroll.md) — Produksjon på `02b1f61` kan endre feil oppgave etter sletting, beholder «1–2 timer» ved fritekstvalget «vet ikke», og avviser INF100-emnesøket. Rettelsene er lokalt verifisert. Gjenta faktisk forhåndsvisning, samme-adresse-persistens og produksjonsprøver ved autorisert publisering.
+- [ ] 2026-12-07 [Leveringskontroll](973-2026-12-07-10-33-31-ajour-leveringskontroll.md) — Separat oppfølging av forhåndsvisningen og lagring på samme adresse før og etter publisering står åpen.
 
 - [ ] 2026-11-20 [Sluttkontroll etter ce8babe](975-2026-11-19-23-55-00-ajour-sluttkontroll.md#oppfølging-2026-11-20) — Den nyere versjonerte matrisen bestod 1 800 alternativer på `a0ea535`. Originalmatrisens generator og avviksrader mangler. De konkrete emnefarge- og kalendertilfellene fra 20. november er gjenskapt. Øvrige vedleggsspesifikke eksempler krever den eksterne testpakken. [Teknisk sluttkontroll](../studieplanlegger/VERIFICATION.md#sluttkontroll-2026-11-20)
 
@@ -75,6 +75,14 @@ Prosjekteieren bekreftet resultatene fra [prøvene som ble gjentatt 1. november]
 - [x] 2026-11-01 [AHO / F06](994-2026-10-29-20-26-15-ajour-egenutproving-og-mengdetesting.md) — Årshoppet 2029–2031 er teknisk bekreftet i originalkilden; rettingen bevarer årstall, eksisterende koblinger og Angre. Egenutprøving utført av prosjekteier bekrefter vår 2031 som semester 10 og høst 2031 som 11 i forhåndsvisningen. Ingen AHO-emner ble lagret i denne omprøvingen; selve kildehullet består (etikettavvik løst 2026-11-01).
 
 - [x] 2026-11-01 [Omfang for siste egenutprøving](994-2026-10-29-20-26-15-ajour-egenutproving-og-mengdetesting.md) — Prosjekteieren bestod [sju scenarioer og prøven av navngitt Start 3.–4. november](../.docs/implementation-artifacts/owner-trial-2026-11-04.md). I scenario 7 ble sikkerhetskopien forhåndsvist og gjenopprettet i en tom Chrome-gjesteøkt. Eksporten etter omlasting var identisk med kildekopien. Full omstart av nettleseren og «Gjenopprett forrige kopi» var utenfor prøveomfanget.
+
+### Produksjonskontroll 7. desember 2026
+
+De tre feilene ble først påvist på `02b1f61`. Ved omprøvingen 7. desember viste [release.json](https://ajour-sooty.vercel.app/release.json) versjon [`a1b2e7d`](https://github.com/IBE160-2026/G37-yilmaz/commit/a1b2e7de9a534d2ca194e42bac1c29bb1008aeda). Alle fem Chromium-prøvene nedenfor bestod på produksjonsadressen. [Opprinnelig leveringskontroll](../studieplanlegger/VERIFICATION.md#leveringskontroll-7-desember-2026)
+
+- [x] **Gammelt fristforslag.** Etter sletting av «Rapport» avviste appen det gamle forslaget. Den nye oppgaven med samme navn var fortsatt uten frist etter omlasting. Begge prøvene med en valgt navnedublett bestod også. [Fristprøvene](../studieplanlegger/tests/e2e/text-registration-exam.spec.js)
+- [x] **Tidsanslag «vet ikke».** Endringen fra «1–2 timer» til ukjent ble lagret og beholdt etter omlasting. Arbeidsloggen var intakt, og Angre gjenopprettet intervallet. [Prøven av gjenstående arbeid](../studieplanlegger/tests/e2e/own-trial-text-registration-details.spec.js)
+- [x] **UiB-søk etter INF100.** Søket fant emnet, som kunne forhåndsvises og importeres. Gjenimport etter omlasting beholdt emne-ID, notat og oppgavekobling. [Emnesøk og gjenimport](../studieplanlegger/tests/e2e/targeted-improvements.spec.js)
 
 ### Historisk eksponering
 
