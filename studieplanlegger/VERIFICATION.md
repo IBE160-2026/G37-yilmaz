@@ -1,5 +1,55 @@
 # Verifisering av Ajour
 
+## Leveringskontroll 7. desember 2026
+
+Codex tok utgangspunkt i GitHub `main` og produksjonens `release.json`, begge `02b1f61914932b3b2d4b683c2d3550d3e2d13b67`. Kontrollene brukte syntetiske oppgaver og egne nettleserprofiler. Prosjekteierens egenutprøving har en [egen datert rapport](../.docs/implementation-artifacts/owner-trial-2026-11-04.md).
+
+| Brukerhandling | Før retting | Endring og kontroll |
+| --- | --- | --- |
+| Godkjenn et gammelt fristforslag etter å ha slettet «Rapport» og opprettet en ny med samme navn | Appen meldte «Oppgaven «Rapport» er oppdatert». Det samme skjedde etter sletting av en uttrykkelig valgt navnedublett. | [Bekreftelsen](src/main.js) krever ID-en fra forhåndsvisningen. Ved retting av et uavklart navn binder visningen målet og viser den tidligere verdien. [Chromium-prøvene](tests/e2e/text-registration-exam.spec.js) kontrollerer de to ID-ene, beholdt utkast og fokus, null skrivinger og uendret lagring etter omlasting. Et nytt forslag kan lagres én gang og angres. |
+| Endre gjenstående arbeid fra 1–2 timer til «vet ikke» etter arbeidslogg | «Fra: ukjent minutter» og «Ingen endring å lagre». En endring fra 1–2 til 2–4 timer ble heller ikke oppdaget ved godkjenning av et eldre forslag. | [Domenelogikken](src/tasks.js) leser intervall, eksakt verdi og eldre estimat. [Tekstregistreringen](src/text-registration.js) bruker samme verdi ved forhåndsvisning og bekreftelse. [Nettleserprøvene](tests/e2e/own-trial-text-registration-details.spec.js) kontrollerer arbeidslogg, opprinnelig estimat, kollisjon, omlasting og Angre. De to [enhetstestfilene](tests/unit/text-registration.test.js) hadde seks røde før retting og 70/70 bestått etter, inkludert [forhåndsvisningen](tests/unit/text-registration-preview.test.js). |
+| Åpne «Se realistisk forslag» fra Oversikt | Testen feilet på oppgavedialogens tittel. | [Ukeplantesten](tests/e2e/daily-guidance-ux.spec.js) består med riktig dialog, «Presentasjonen», to nye økter, mangel på 45–165 minutter og begge handlingsknappene. [Den separate oppgaveinngangen](tests/e2e/simple-planning-flow.spec.js) bestod også. |
+
+En ekstra kontroll fant at brukeren kunne velge en navnedublett, slette den, sette rullegardinlisten tilbake til «Velg oppgave» og dermed endre den gjenværende oppgaven. Rettelsen krever et gyldig valg fra listen. En entydig oppgave beholder også den opprinnelige tittelen for å oppdage navneendring mens utkastet står åpent. De to nye kantprøvene var røde før retting. Alle fem ID-prøvene bestod etterpå. [Regresjonene](tests/e2e/text-registration-exam.spec.js)
+
+Ved navneretting fra «Rappotr» viste to førprøver feilaktig «ingen frist» og «ukjent». Etter retting vises den lagrede fristen eller 75 minutter før brukeren godkjenner. Et nytt tastetrykk etter at oppgaven er erstattet, kan heller ikke gi det gamle forslaget tilgang til erstatningen. Fristkontrollen fanger også opp bytte fra første til andre forekomst av kl. 02.30 ved vintertid. Det lokale klokkeslettet er likt, men den lagrede fristen er flyttet én time. [Navneprøvene](tests/e2e/text-registration-exam.spec.js) · [Forekomst og kollisjon](tests/e2e/own-trial-text-registration-details.spec.js)
+
+På publisert `02b1f61` bestod **78/78** ordinære fjernprøver og **6/6** liveprøver. De 30 skjermbildene av fem visninger i lyst og mørkt tema ble sammenlignet ved 390, 900 og 1440 px. HiMolde-programmet overførte de tre emnene til undervisningsimport, og IBE110, IBE430 og IBE160 ble også prøvd enkeltvis. NTNU-prøvene importerte og gjenimporterte ARK1001 og EXPH0100. I separate nye produksjonsprofiler feilet begge nye fritekstregresjoner. Den erstattede oppgaven fikk fristen 9. desember 2027 etter omlasting, og intervallet kunne ikke nullstilles fra tekst. INF100-søket ga `transport-error` på samme adresse. [Fjernprøvene](tests/playwright.remote.config.js) · [Importdekningen](IMPORT-COVERAGE.md#importkontroll-2026-12-07)
+
+### Lokal kjøring
+
+Prøvene følger faglærerens tilbakemelding om sjekkbare kriterier. SC-04 prøves ved å endre anslaget og kontrollere logget tid, og SC-06 ved å sammenligne lagrede ID-er og relasjoner etter omstart. V1-dekningen gjelder de navngitte HiMolde- og NTNU-prøvene. UiB og Lovisenberg føres som tilleggsintegrasjoner. [Produktbrief](../brief.md) · [Faglærertilbakemelding](../tilbakemelding-product-brief.md)
+
+Kodekandidaten er `c5a50b4e29fa0ddc459b83392705e511179f058d`. Den siste oppfølgingen fjernet en avvisningsmelding som ble stående etter en gyldig navneretting, og en skrivebeskyttet tittel viser nå oppgaven studenten har valgt fra dublettlisten. En Chromium-prøve kontrollerer også lagring av null når en fullført oppgave fortsatt har et tidligere arbeidsanslag på 75 minutter. Node 24.19.0 og låsefilen ble brukt. `npm ci` installerte 93 pakker. Den særskilte `npm audit --audit-level=high` rapporterte null kjente sårbarheter.
+
+| Kontroll | Resultat og avgrensning |
+| --- | --- |
+| Enheter og bygg | 2 902/2 902 enhetstester i 160 filer. Første kjøring med to arbeidere parallelt med fjernprøver fikk tre tidsavbrudd i 525-raders lagringsprøvene. Filen alene med én arbeider fikk ett tidsavbrudd. Samme test uten parallelle nettlesersuiter og deretter hele enhetssuiten med én arbeider bestod med ordinære tidsgrenser. Releasebygget bestod med 153/153 releaseprøver og Vites varsel om pakkestørrelse. |
+| Bred Vite-suite | 776 bestått, 0 feilet, 70 betinget hoppet over av 846 oppdagede. To arbeidere, 46,1 minutter. En påbegynt kjøring av den tidligere kodekandidaten ble avbrutt da siste meldingsretting skulle inn. Den er holdt utenfor opptellingen. |
+| Produksjonsbygg og nettlesermotorer | 293/293 Chromium-prøver i `test:e2e:ci` på det lokale bygget. De fire avgrensede prøvene i Firefox og WebKit bestod også. Begge motorer prøvde lagring/omlasting og bekreftet gjenoppretting av syntetisk backup. |
+| Lokal oppstart og SQLite | Oppstart etter README på port 80 viste Ajour i en ny Chromium-profil. 16/16 databaseprøver bestod. På stor skjerm ble en oppgave opprettet, en foreslått kveldsøkt godkjent og 18 minutter registrert på riktig økt. Angre gjenopprettet oppgave og økt. Ved lukking av både Node og Chromium og oppstart mot samme SQLite-fil var oppgaven synlig i en ny profil ved revisjon 4. En eksportert backup ble forhåndsvist, bekreftet over en endret plan og kontrollert etter omlasting ved revisjon 6. |
+| Undervisning | 160/160 faste prøver i `verify:teaching`. Den bygde nettklienten og den lokale Vercel-handleren bestod alle ni navngitte livebrukerflyter i én kjøring på sluttkandidaten. |
+| TP-CSV og persistens | `node tests/run-tp-csv-persistence.mjs node` fullførte 17/17 scenarioer med faktisk omstart. De 62 Chromium-kjøringene bestod og dekket 35 ulike testtitler, inkludert 18 betingede persistens- og backuptitler. Alle 62 direkte SQLite-integritetskontroller bestod, med null fremmednøkkelbrudd. |
+| Docker Compose | Første forsøk stoppet ved oppstart av Linux/WSL-motoren. Etter at nettlesersuitene var ferdige, startet motoren med mer ledig minne. Den dokumenterte Compose-oppskriften svarte HTTP 200 på `127.0.0.1:59645/api/health`. Container `76302004f09f` ble erstattet med `dfb158986008`. Begge monterte samme særskilte testvolum, og en ny Chromium-profil viste samme oppgave-ID ved SQLite-revisjon 4. Bekreftet gjenoppretting av eksportert backup ga revisjon 6. Prøvens prosjekt, image og volum ble ryddet. Docker Desktop ble stående på fordi to andre containere kjørte. |
+
+### Betingede kildeprøver
+
+Tallene i siste kolonne kommer fra den separate `verify:teaching:live` på kodekandidaten. En bestått nettleserprøve omfatter brukerens forhåndsvisning og bekreftelse.
+
+| Prøve høst 2026 | Lokal nettleser | Produksjon på 02b1f61 | Undervisningskontroll |
+| --- | --- | --- | --- |
+| HiMolde IT 2026–27 med overføring til undervisning | Bestått | Bestått | Programflyt |
+| HiMolde IBE110 | Bestått | Bestått | 26 oppføringer |
+| HiMolde IBE430 | Bestått | Bestått | 19 oppføringer |
+| HiMolde IBE160 | Bestått isolert etter omlasting under første Vite-prøve, og i sluttkandidatens samlede kjøring | Bestått | 31 oppføringer |
+| NTNU ARK1001 | Bestått | Bestått | 42 oppføringer |
+| NTNU EXPH0100 | Bestått | Bestått | 141 oppføringer |
+| UiB INF100 emnesøk og gjenimport | Bestått | Feilet i emnesøket | Notat, emne-ID og oppgavekobling kontrollert lokalt |
+| UiB INF100 undervisning for lagret emne | Bestått | Bestått | Egen prøve for undervisning |
+| Lovisenberg BSY-121A undervisning for valgt kilde | Bestått | Bestått | Valg, lagring og gjenimport |
+
+De øvrige 43 liveprøvene i Vite-suitens opt-in-utvalg ble ikke kjørt med levende kilder i denne økten. De navngitte v1- og tilleggsprøvene og de 18 betingede lagringsprøvene har egne resultater.
+
 ## Planforslag, friststatus og årsvalg 2026-11-21
 
 Alle tre avvikene ble gjenskapt med syntetiske data på kodeversjonen `6a8d90e`.
