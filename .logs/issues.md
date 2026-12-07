@@ -8,6 +8,8 @@ Prosjekteieren bekreftet resultatene fra [prøvene som ble gjentatt 1. november]
 
 ### Kjente tekniske begrensninger
 
+- [ ] 2026-12-07 [Leveringskontroll](973-2026-12-07-10-33-31-ajour-leveringskontroll.md) — Produksjon på `02b1f61` kan endre feil oppgave etter sletting, beholder «1–2 timer» ved fritekstvalget «vet ikke», og avviser INF100-emnesøket. Rettelsene er lokalt verifisert. Gjenta faktisk forhåndsvisning, samme-adresse-persistens og produksjonsprøver ved autorisert publisering.
+
 - [ ] 2026-11-20 [Sluttkontroll etter ce8babe](975-2026-11-19-23-55-00-ajour-sluttkontroll.md#oppfølging-2026-11-20) — Den nyere versjonerte matrisen bestod 1 800 alternativer på `a0ea535`. Originalmatrisens generator og avviksrader mangler. De konkrete emnefarge- og kalendertilfellene fra 20. november er gjenskapt. Øvrige vedleggsspesifikke eksempler krever den eksterne testpakken. [Teknisk sluttkontroll](../studieplanlegger/VERIFICATION.md#sluttkontroll-2026-11-20)
 
 - [x] 2026-11-13 [Epic 4-oppfølging](982-2026-11-12-21-38-19-fristvalg-og-utproving.md) — K03: Den eldre emneagendaen oppdateres når en frist eller undervisningsslutt passerer. Nettleserprøven flyttet klokken gjennom begge grensene uten omlasting eller endring av emne (løst 2026-11-19). [Regresjonstestene](976-2026-11-19-21-31-13-ajour-leveringsregresjoner.md)
@@ -31,6 +33,8 @@ Prosjekteieren bekreftet resultatene fra [prøvene som ble gjentatt 1. november]
 - [ ] 2026-10-26 [Ajour-samordning og publisering](999-2026-10-26-22-07-17-ajour-samordning-og-publisering.md) — Bundlevarsel over 500 kB består. Det beståtte bygget 2026-11-01 målte 957,30 kB / 292,79 kB gzip; den [nyere daterte kontrollen 2026-11-02](../studieplanlegger/VERIFICATION.md#fristavklaring-oppgavebekreftelse-og-lagringshjelp--2026-11-02) målte 959,61 kB / 293,45 kB gzip. [Stegrettingen 2.–3. november](../studieplanlegger/VERIFICATION.md#oppgavearbeid-og-navngitt-arbeidssteg--2026-11-02) målte 961,13 kB / 293,89 kB gzip. [Avklaringsrettingen 3. november](../studieplanlegger/VERIFICATION.md#avklaringssteg-og-lokal-forespørselsvalidering--2026-11-03) målte 961,20 kB / 293,91 kB gzip. Mulig nedlastings-/oppstartsulempe, ingen avtalt numerisk V1-grense. Mål et konkret ytelsesproblem før eventuell optimalisering.
 
 ### Vurderingskilder som ikke er identifisert
+
+- [ ] 2026-12-07 [Individuell levering](973-2026-12-07-10-33-31-ajour-leveringskontroll.md) — Prosjekteieren kontrollerer frist, adgang til ny levering, kanal, filformat og kvittering for riktig versjon i emnets innleveringsrom.
 
 - [ ] 2026-10-26 [Ajour-samordning og publisering](999-2026-10-26-22-07-17-ajour-samordning-og-publisering.md) — Godkjent proposal og overordnet sensorveiledning er ikke identifisert.
 
