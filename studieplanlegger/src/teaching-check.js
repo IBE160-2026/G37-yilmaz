@@ -20,7 +20,10 @@ export function checkedTeaching(course,status,{eventCount,source='public-teachin
 export function teachingCalendarResult(parsed) {
   const rejected = (parsed.accounting?.rejected || 0) + (parsed.accounting?.partial || 0), occurrences = parsed.accounting?.rejectedOccurrences || 0
   if (!parsed.events.length && (rejected || occurrences)) {
-    throw Object.assign(new Error('Kalenderen inneholder oppføringer som ikke kunne valideres. Dette er en importfeil, ikke et tomt undervisningstilbud. Kontroller kilden eller bruk filimport.'), { status: 'invalid-response' })
+    const reasons = [...new Set(parsed.warnings)].slice(0, 3).join(' ')
+    const message = [`Ingen økter kunne importeres fra kalenderens ${parsed.accounting.total} oppføringer.`, reasons,
+      'Dette er en importfeil. Kontroller valgt timeplan hos lærestedet, eller registrer undervisningen manuelt.'].filter(Boolean).join(' ')
+    throw Object.assign(new Error(message), { status: 'invalid-response' })
   }
   return { status: parsed.events.length ? 'success' : 'empty', detail: parsed.events.length ? rejected || occurrences
     ? `Delvis kildeuttrekk: ${parsed.events.length} gyldige økter er lest. ${rejected} kalenderoppføringer har valideringsfeil${occurrences ? `; ${occurrences} enkeltforekomster er avvist` : ''}. Manglende oppføringer fjerner ikke tidligere undervisning.` : '' : parsed.accounting?.total

@@ -12,7 +12,9 @@ export const sameCampus = (a, b) => clean(a).toLocaleLowerCase('nb-NO') === clea
 export function publicCourseUrl(input, institution, record, { allowMissingRecord = false } = {}) {
   let url
   try { url = new URL(input) } catch { sourceError('invalid-selection', 'Velg et treff fra det offentlige emnesøket først.') }
-  const allowed = institution === 'uib' ? url.origin === 'https://www4.uib.no' && /^\/studier\/emner(?:\/[a-z0-9-]+)?\/?$/i.test(url.pathname) : url.origin === 'https://uit.no' && /^\/utdanning\/emner(?:\/emne(?:\/\d+(?:\/[a-z0-9-]+)?)?)?\/?$/i.test(url.pathname)
+  const allowed = institution === 'uib'
+    ? ['https://www.uib.no', 'https://www4.uib.no'].includes(url.origin) && /^\/studier\/emner(?:\/[a-z0-9-]+)?\/?$/i.test(url.pathname)
+    : url.origin === 'https://uit.no' && /^\/utdanning\/emner(?:\/emne(?:\/\d+(?:\/[a-z0-9-]+)?)?)?\/?$/i.test(url.pathname)
   const keys = institution === 'uib' ? ['keywords', 'start_semester','page'] : ['p_searchstring', 'ar', 'semester', 'p_document_id','p_page']
   if (!allowed || url.username || url.password || url.hash || [...url.searchParams.keys()].some(key => !keys.includes(key) || url.searchParams.getAll(key).length !== 1)) sourceError('invalid-selection', 'Kildelenken tilhører ikke den valgte offentlige emnekatalogen.')
   const pathRecord = url.pathname.match(/\/emne\/(\d+)/)?.[1], queryRecord = url.searchParams.get('p_document_id')

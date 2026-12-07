@@ -31,7 +31,7 @@ async function mockProvider(page, institution, code, record, credits) {
     await route.fulfill({ json: result })
   })
 }
-async function previewCourse(page, institution, code) {
+async function searchCourse(page, institution, code) {
   await navigate(page, 'subjects')
   await openCourseImport(page)
   const form = page.locator('#course-import-form')
@@ -40,7 +40,11 @@ async function previewCourse(page, institution, code) {
   await form.locator('[name=code]').fill(code); await form.locator('[name=year]').fill('2026'); await form.locator('[name=semester]').selectOption('autumn')
   const searched = page.waitForResponse(response => response.url().includes(`/api/import/providers/${institution}/search?`))
   await form.getByRole('button', { name: 'Søk emner' }).click()
-  const result = await (await searched).json(); expect(result.status, result.error || 'Public course search').toBe('ok')
+  return (await searched).json()
+}
+async function previewCourse(page, institution, code) {
+  const result = await searchCourse(page, institution, code)
+  expect(result.status, result.error || 'Public course search').toBe('ok')
   await page.locator('.wizard-results').getByRole('button', { name: new RegExp(` · ${code}(?: · |$)`) }).click()
   await expect(page.locator('#import-preview')).toBeVisible()
 }
@@ -148,6 +152,19 @@ test('legacy calendar filters add personal activities in the real calendar view'
   await expect(page.locator('[data-calendar-key="event:personal"]')).toBeVisible()
   await expect(page.getByLabel('Egen aktivitet', { exact: true })).toBeChecked()
   expect(errors).toEqual([])
+})
+
+test('UiB source failure preserves the saved course, note and task links after reload', async ({ page }) => {
+  const original = state()
+  original.planner.courses[0].notes = 'Syntetisk notat'
+  await boot(page, original)
+  const before = await saved(page)
+  const error = 'UiBs emnekatalog er utilgjengelig.'
+  await page.route('**/api/import/providers/uib/search?**', route => route.fulfill({ json: { status: 'transport-error', error } }))
+  await searchCourse(page, 'uib', 'INF100')
+  await expect(page.getByText(error, { exact: false }).first()).toBeVisible()
+  await page.reload()
+  expect(await saved(page)).toEqual(before)
 })
 
 for (const [institution, code, record, credits] of [['uib', 'INF100', 'inf100', 10], ['uit', 'FYS-3000', '923370', 10], ['uit', 'INF-0101', '922504', 5]]) {

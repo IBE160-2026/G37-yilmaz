@@ -27,7 +27,7 @@ const providerHosts = new Set([
   'www.hivolda.no', 'www.hvl.no', 'www.kristiania.no', 'www.krus.no', 'www.nhh.no',
   'www.nih.no', 'www.nla.no', 'www.nmbu.no', 'www.nord.no', 'www.ntnu.no',
   'www.politihogskolen.no', 'www.steinerhoyskolen.no', 'www.uia.no', 'www.uio.no',
-  'www.uis.no', 'www.usn.no', 'www.vid.no', 'www4.uib.no',
+  'www.uib.no', 'www.uis.no', 'www.usn.no', 'www.vid.no', 'www4.uib.no',
 ])
 
 const rejectSource = () => { throw new Error('Nettversjonen henter bare gjenkjente offentlige studiekilder. Last ned kalenderen som en .ics-fil og bruk filimport for andre lenker.') }

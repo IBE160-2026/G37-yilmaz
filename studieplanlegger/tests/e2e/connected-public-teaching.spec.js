@@ -29,13 +29,13 @@ async function bootSavedPlan(page, data = existingPlan) {
   expect(await writes(page)).toEqual([])
 }
 
-async function openSavedTeaching(page) {
+async function openSavedTeaching(page, institutionId = 'nord') {
   await openImportMethod(page, 'calendar')
   await page.getByText('Finn offentlig undervisning for et lagret emne', { exact: true }).click()
   const form = page.locator('form').filter({ has: page.getByRole('combobox', { name: 'Lagret emne for undervisning', exact: true }) })
   const institution = form.getByRole('combobox', { name: 'Lærested for offentlig undervisning', exact: true })
   const course = form.getByRole('combobox', { name: 'Lagret emne for undervisning', exact: true })
-  await institution.selectOption('nord'); await course.selectOption('existing')
+  await institution.selectOption(institutionId); await course.selectOption('existing')
   return {
     form, course,
     query: form.getByLabel('Emnekode, emnenavn eller publisert kullnavn', { exact: true }),
@@ -51,6 +51,61 @@ async function fetchSavedPreview(page, controls, option = '0') {
   await expect(page.locator('#import-preview')).toBeVisible()
   return page.locator('#import-preview')
 }
+
+test('Lovisenberg requires an explicit calendar choice and preserves teaching when every entry is invalid', async ({ page }) => {
+  const plan = structuredClone(existingPlan)
+  Object.assign(plan.planner.courses[0], { university: 'ldh', code: 'BSY-121A' })
+  plan.tasks[0].course = 'BSY-121A'
+  await bootSavedPlan(page, plan)
+  // Synthetic options mirror the source ambiguity. The second calendar has a
+  // date-only entry without a title and a named one with zero duration.
+  const available = { sourceObjectId: 'synthetic-valid', label: 'BSY-121A 2026 Høst' }
+  const invalid = { sourceObjectId: 'synthetic-invalid', label: 'BSY-121A 20267Høst' }
+  const dates = 'DTSTART;VALUE=DATE:20261224\r\nDTEND;VALUE=DATE:20261224'
+  const bad = calendarResponse('Syntetisk merkedag', '20261224', 'synthetic-invalid')
+  bad.calendar = bad.calendar.replace('DTSTART:20261224T100000Z\r\nDTEND:20261224T110000Z', dates)
+  bad.calendar = bad.calendar.replace('END:VCALENDAR', `BEGIN:VEVENT\r\nUID:synthetic-untitled\r\n${dates}\r\nEND:VEVENT\r\nEND:VCALENDAR`)
+  const fetched = []
+  await page.route('**/api/import/providers/ldh/teaching-search?*', route => route.fulfill({ json: { status: 'ok', results: [invalid, available] } }))
+  await page.route('**/api/import/providers/ldh/teaching-calendar?*', route => {
+    const id = new URL(route.request().url()).searchParams.get('sourceObjectId')
+    fetched.push(id)
+    return route.fulfill({ json: id === available.sourceObjectId ? calendarResponse('Syntetisk økt') : bad })
+  })
+  let controls = await openSavedTeaching(page, 'ldh')
+  await controls.search.click()
+  await expect(controls.options).toBeVisible()
+  await expect(controls.options).toHaveValue('')
+  await controls.load.click()
+  await expect(page.getByText('Velg et konkret timeplanvalg først.')).toBeVisible()
+  expect(fetched).toEqual([])
+  await controls.options.selectOption({ label: available.label })
+  await controls.load.click()
+  const preview = page.locator('#import-preview')
+  await preview.locator('summary').filter({ hasText: /^Aktivitetsutvalg/ }).click()
+  await preview.locator('.activity-choices input').check()
+  await preview.getByRole('button', { name: 'Bekreft import' }).click()
+  await expect(preview).toBeHidden()
+  const before = await saved(page)
+  expect(before.planner.events).toContainEqual(expect.objectContaining({ title: 'Syntetisk økt', courseId: 'existing', start: '2026-10-15T10:00:00.000Z' }))
+  await page.reload()
+  await navigate(page, 'subjects')
+  controls = await openSavedTeaching(page, 'ldh')
+  await controls.search.click()
+  await controls.options.selectOption({ label: invalid.label })
+  await controls.load.click()
+  const status = page.getByRole('status').filter({ hasText: 'importfeil' })
+  await expect(status).toContainText('ugyldig varighet')
+  await expect(status).toContainText('mangler navn eller kilde-ID')
+  await expect(preview).toBeHidden()
+  expect(fetched).toEqual([available.sourceObjectId, invalid.sourceObjectId])
+  await page.reload()
+  const after = await saved(page)
+  expect(after.tasks).toEqual(before.tasks)
+  expect(after.planner.sources).toEqual(before.planner.sources)
+  expect(after.planner.events).toEqual(before.planner.events)
+  expect(after.planner.courses[0]).toMatchObject({ id: 'existing', notes: 'Behold emnenotatet', teachingCheck: { status: 'invalid-response' } })
+})
 
 test('public teaching choices are name-first and sorted in Norwegian order', async ({ page }) => {
   await bootSavedPlan(page)

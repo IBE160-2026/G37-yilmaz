@@ -1,6 +1,6 @@
 import { coursePage as load, clean, sourceError, periodCode, publicCourseUrl, fetchCoursePage, sectionText, metadataWarnings, officialTimetable, sameCampus } from './public-course.js'
 import { cachedText, nextPage } from './program-source.js'
-const catalogue = 'https://www4.uib.no/studier/emner'
+const catalogue = 'https://www.uib.no/studier/emner'
 export async function searchUib(query, fetchText) {
   const sourceUrl = `${catalogue}?${new URLSearchParams({ keywords: query.q })}`
   const results = [], seen = new Set(), warnings = ['Semesteret bekreftes fra emnets publiserte versjoner ved forhåndsvisning. Campusfilter er ikke tilgjengelig i denne kilden.'];let next=sourceUrl,truncated=false
