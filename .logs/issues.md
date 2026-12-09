@@ -2,7 +2,7 @@
 
 Prosjekteieren bekreftet resultatene fra [prøvene som ble gjentatt 1. november](994-2026-10-29-20-26-15-ajour-egenutproving-og-mengdetesting.md). Den 4. november ble listen oppdatert etter [prosjekteierens sju scenarioer og prøven av navngitt Start](../.docs/implementation-artifacts/owner-trial-2026-11-04.md). [Tekniske testresultater](../studieplanlegger/VERIFICATION.md) og [kjente begrensninger](../studieplanlegger/README.md#kjente-begrensninger) er samlet i egne dokumenter.
 
-[Refleksjonsrapporten](../.docs/submission/reflection-report.md) ligger i repoet som Markdown. [Loggen fra 1. november](993-2026-11-01-22-34-20-ajour-sluttleveranse.md) dokumenterer rapporten og rettingen av Manrope-fontnavnene til TrueType.
+Refleksjonsrapporten leveres som Markdown i WISEflow. [Loggen fra 1. november](993-2026-11-01-22-34-20-ajour-sluttleveranse.md) dokumenterer rapporten og rettingen av Manrope-fontnavnene til TrueType.
 
 ## Åpne punkter
 
@@ -48,7 +48,7 @@ Prosjekteieren bekreftet resultatene fra [prøvene som ble gjentatt 1. november]
 
 - [x] 2026-10-26 [Egenutprøving / SC-07](998-2026-10-26-23-09-41-ajour-prd-og-egenutproving.md) — Prosjekteieren bekrefter egenutprøvingen gjennomført og resultatene kontrollert. De dokumenterte omprøvingene er bestått; SC-07/1200–30 beholder bestått. Opprinnelige tomme scenariofelt fylles ikke med antatte observasjoner, og ingen andre testpersoner skal rekrutteres. [Prøveplanen](../.docs/planning-artifacts/USER-TRIAL-PLAN.md#egenutprøving-utført-av-prosjekteier--2026-11-01) avgrenser lukkingen (løst innen dokumentert omfang 2026-11-01).
 - [x] 2026-11-01 [Lagring og gjenoppretting](994-2026-10-29-20-26-15-ajour-egenutproving-og-mengdetesting.md) — Egenutprøving utført av prosjekteier: 525 uendrede elementer uten lagringsfeil, 28 Angre-oppføringer og 0 byte vekst; faktisk 6,62 MB-gjenoppretting fra 7 til 6 oppgaver med hele datasettet, historikken, papirkurven og ID-ene bevart etter omlasting. Tre tidsfeil ga norske meldinger og kapasitetsforklaringen ble vist én gang (løst innen dokumentert omfang 2026-11-01).
-- [x] 2026-10-26 [Ajour-samordning og publisering](999-2026-10-26-22-07-17-ajour-samordning-og-publisering.md) — Prosjekteierens [refleksjonsrapport](../.docs/submission/reflection-report.md) ble lagt til i repoet 1. november. Etter at Word-kopien ble fjernet, ligger rapporten som Markdown.
+- [x] 2026-10-26 [Ajour-samordning og publisering](999-2026-10-26-22-07-17-ajour-samordning-og-publisering.md) — Prosjekteierens refleksjonsrapport ble lagt til i repoet 1. november. Da Word-kopien ble fjernet, lå Markdown-versjonen igjen.
 - [x] 2026-10-26 [Ajour-samordning og publisering](999-2026-10-26-22-07-17-ajour-samordning-og-publisering.md) — Brukeren bekreftet faktisk Outlook-import av eksporten med 37 hendelser 2026-10-30. Bestått for den viste flyten; prøven gjenåpnes ikke. Dette bekrefter ikke alle sluttider, gjentatt import eller alle Outlook-klienter (løst 2026-10-30; registrert 2026-11-01).
 - [x] 2026-10-26 [PRD og egenutprøving](998-2026-10-26-23-09-41-ajour-prd-og-egenutproving.md) — Hel HiMolde-programgjentakelse kontrollert med syntetiske kilder på faktisk Vercel-preview og produksjon, med stabile ID-er, bevarte valg/notater og ingen duplikater. [Avgrenset teknisk evidens](995-2026-10-29-15-37-33-ajour-teknisk-sluttkontroll.md); hel gjentakelse med faktisk kildetransport påstås ikke (løst 2026-10-29).
 

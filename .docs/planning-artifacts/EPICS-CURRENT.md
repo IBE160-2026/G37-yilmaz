@@ -13,7 +13,7 @@ Presisering av eksisterende S-03/S-04/S-05/S-06, uten nytt funksjonsomfang:
 
 [Datert avklaring og tekniske resultater](../implementation-artifacts/work-step-identity-2026-11-02.md) er Codex-utført kontroll og ferdigmelder ikke S-07/R-07 på vegne av prosjekteieren. Tidligere daterte resultater nedenfor beholdes.
 
-**Historisk status 2026-11-01:** Egenutprøving er utført av prosjekteier; de rapporterte omprøvingene er bestått innen [dokumentert omfang](USER-TRIAL-PLAN.md#egenutprøving-utført-av-prosjekteier--2026-11-01). SC-07/1200–30 og Outlook-prøven fra 30. oktober beholder bestått. [Refleksjonsrapporten](../submission/reflection-report.md) foreligger bare som Markdown i repoet. Tidligere daterte statusutsagn nedenfor er historikk; automatiske tester og tekniske rapporter tilskrives ikke prosjekteieren.
+**Historisk status 2026-11-01:** Egenutprøving er utført av prosjekteier; de rapporterte omprøvingene er bestått innen [dokumentert omfang](USER-TRIAL-PLAN.md#egenutprøving-utført-av-prosjekteier--2026-11-01). SC-07/1200–30 og Outlook-prøven fra 30. oktober beholder bestått. Refleksjonsrapporten lå da i repoet som Markdown. Tidligere daterte statusutsagn nedenfor er historikk; automatiske tester og tekniske rapporter tilskrives ikke prosjekteieren.
 
 **Rekonstruert 2026-10-16; status samordnet 2026-11-04.** Produktomfang og S-01–S-08 er beholdt. Etter prosjekteierens beslutning 26. oktober gjelder S-07 egenutprøving uten andre testpersoner. Tidligere plan om ekstern studentprøve ble ikke gjennomført eller bestått. Daterte tekniske oppfølginger nedenfor er historikk, ikke resultater fra egenutprøvingen. [Automatiske kontroller og publisering](../../studieplanlegger/VERIFICATION.md) dokumenteres separat.
 
@@ -184,7 +184,7 @@ Som prosjekteier vil jeg gjennomføre en manuell prøve med syntetiske data og d
 
 **Status 2026-11-04: S-07 gjennomført og bestått av prosjekteieren.** [Prøveplanens resultatmatrise](USER-TRIAL-PLAN.md#egenutproving-2026-11-04) dokumenterer alle sju scenarier 3.–4. november. Den separate Start-flyten med flere steg bevarer det presenterte steget gjennom navneendring, omrekkefølge, omplanlegging/Angre og gjenoppretting. Dato-/UI-tilpasninger, den korrigerte utfallsregistreringen og Chrome-gjesteøkten som isolert mål er beskrevet i [evidensrapporten](../implementation-artifacts/owner-trial-2026-11-04.md). Eierens bekreftelser og bilder er skilt fra assistentens kontroll av eksporterte data. Ingen krav eller tidligere resultater endres.
 
-De dokumenterte omprøvingene [1. november](USER-TRIAL-PLAN.md#egenutprøving-utført-av-prosjekteier--2026-11-01), SC-07/1200–30 og Outlook 30. oktober beholder sine beståttstatuser. Egenutprøving ble valgt av prosjekteieren **2026-10-26**; den tidligere eksterne studentprøven ble ikke gjennomført. [Refleksjonsrapporten](../submission/reflection-report.md) foreligger med oppgitt KI-hjelp.
+De dokumenterte omprøvingene [1. november](USER-TRIAL-PLAN.md#egenutprøving-utført-av-prosjekteier--2026-11-01), SC-07/1200–30 og Outlook 30. oktober beholder sine beståttstatuser. Egenutprøving ble valgt av prosjekteieren **2026-10-26**; den tidligere eksterne studentprøven ble ikke gjennomført. Refleksjonsrapporten oppgir hvilken KI-hjelp prosjekteieren fikk.
 
 **Historisk statuspresisering 2026-11-02:** [Datidens scenariodekning](USER-TRIAL-PLAN.md#scenario-dekning-2026-11-02) viste at full gjennomføring ennå ikke var dokumentert. Dette er førgrunnlag for den senere fullførte prøven 3.–4. november, og beholdes uten å gjenåpne tidligere beståtte prøver.
 

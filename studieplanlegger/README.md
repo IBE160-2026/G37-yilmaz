@@ -428,7 +428,7 @@ Manuell registrering og filimport er alternativer ved kildefeil. En allerede las
 
 [Testoversikten](VERIFICATION.md) viser hva som ble rettet, hva som ble testet og hva som fortsatt er uavklart. Prosjekteieren gjennomførte og besto sju scenarier samt en ekstra prøve av **Start** med et bestemt arbeidssteg 3.–4. november. Den omfattet gjenoppretting med testdata i en tom Chrome-gjesteøkt (SC-07/R-07). [Prøverapporten](../.docs/implementation-artifacts/owner-trial-2026-11-04.md) beskriver gjennomføringen. [Prøveplanen](../.docs/planning-artifacts/USER-TRIAL-PLAN.md) viser også de nye prøvene 1. november, SC-07/1200–30 og Outlook-prøven. Det er fortsatt åpent hvordan studenter har nytte av Ajour over tid.
 
-[Refleksjonsrapporten](../.docs/submission/reflection-report.md) beskriver prosjekteierens erfaringer og hvilken hjelp KI ga med struktur og formulering.
+Refleksjonsrapporten leveres separat i WISEflow. Den beskriver prosjekteierens erfaringer og hvilken hjelp KI ga med struktur og formulering.
 
 ### Avgrensede arbeidsflytrettinger — 2026-10-02
 

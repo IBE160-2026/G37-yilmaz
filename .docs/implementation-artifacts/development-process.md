@@ -28,15 +28,15 @@ This follow-up addresses the teacher's 6 October requests for checkable criteria
 
 ## Reflection report and repository checks — 2026-11-01
 
-The owner supplied the completed [reflection report](../submission/reflection-report.md) and explicitly authorized its inclusion in the public repository, initially together with a corresponding Word file. The supplied first-person account, author information, dates, references and disclosure of AI assistance with structure and wording are preserved. The original Word file was checked for package content and metadata. The repository now keeps the report in Markdown. The course template specifies **3000–5000 words**.
+The owner supplied the completed reflection report and explicitly authorized its inclusion in the public repository, initially together with a corresponding Word file. The supplied first-person account, author information, dates, references and disclosure of AI assistance with structure and wording are preserved. The original Word file was checked for package content and metadata. The Markdown report is submitted separately through WISEflow. The course template specifies **3000–5000 words**.
 
-This bounded delivery task follows the 6 October feedback on traceability, control of AI work and repository hygiene. The current brief, planning index, seven-page assessment guide and report template were read. BMAD's generated build workflow and independent checks support the authorized correction; it adds no feature or new personal trial. Private drafts, raw logs and course attachments remain local. The report is GitHub documentation, excluded from app runtime/deployment uploads by the existing `.vercelignore`.
+This bounded delivery task follows the 6 October feedback on traceability, control of AI work and repository hygiene. The current brief, planning index, seven-page assessment guide and report template were read. BMAD's generated build workflow and independent checks support the authorized correction; it adds no feature or new personal trial. Private drafts, raw logs and course attachments remain local. At the time, `.vercelignore` excluded the report from deployment uploads.
 
 The [report and repository audit](submission-audit-2026-11-01.md) records report equivalence, actual file/history scope, findings and verification. Current-tree checks and removal of historical exposure are separate matters. Curated evidence does not claim that the owner approved every sentence or that automated results establish personal learning.
 
 ## Disposisjon for personlig refleksjon
 
-Tabellen viser spørsmålene som ble brukt som støtte for [refleksjonsrapporten](../submission/reflection-report.md). [Prøveplanen](../planning-artifacts/USER-TRIAL-PLAN.md) og [testresultatene](../../studieplanlegger/VERIFICATION.md) viser hva som ble prøvd, og når.
+Tabellen viser spørsmålene som ble brukt som støtte for refleksjonsrapporten. [Prøveplanen](../planning-artifacts/USER-TRIAL-PLAN.md) og [testresultatene](../../studieplanlegger/VERIFICATION.md) viser hva som ble prøvd, og når.
 
 | Dokumentert hendelse | Spørsmål du kan besvare selv |
 | --- | --- |

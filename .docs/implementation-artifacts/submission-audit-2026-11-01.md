@@ -2,11 +2,11 @@
 
 Kontrollen omfattet refleksjonsrapporten, repoets dokumentasjon og appversjonen på GitHub og Vercel. Utgangspunktet var fersk `origin/main` **`246e4eb19adc4f673d0a3c57484b5f1539f2a7a7`**, kontrollert mot GitHub og produksjonens `/release.json`. Repoet er **offentlig**. En egen arbeidskopi og gren bevarer eldre arbeidsgrener og private lokale filer. Ingen ZIP erstatter Git-checkoutet; brukerens tidligere ZIP-gjennomgang er bakgrunn, ikke denne kontrollens testbevis.
 
-**Oppfølging 1. november.** [Refleksjonsrapporten](../submission/reflection-report.md) finnes som Markdown i repoet. Kontrollene av Word-filen, sjekksummen og tellingene nedenfor gjelder den tidligere kopien.
+**Oppfølging 1. november.** Refleksjonsrapporten lå da i repoet som Markdown. Kontrollene av Word-filen, sjekksummen og tellingene nedenfor gjelder den tidligere kopien.
 
 ## Refleksjonsrapport og kildegrunnlag
 
-- [Lesbar rapport](../submission/reflection-report.md) ble etablert som redigerbar hovedtekst; Word-filen var samsvarende eksport. Den opprinnelige planen var å gjøre senere tekstendringer i Markdown og eksportere til Word med ny tekst-/layoutkontroll, uten separat redigering av Word-teksten. Ingen generell eksportverktøykjede eller stilmal ble etablert i denne runden: Word-filen var den uendrede originalen og planlagt layoutreferanse ved senere eksport. Denne eksportplanen er opphevet etter den senere eierbestilte fjerningen.
+- Markdown-rapporten ble etablert som redigerbar hovedtekst; Word-filen var samsvarende eksport. Den opprinnelige planen var å gjøre senere tekstendringer i Markdown og eksportere til Word med ny tekst-/layoutkontroll, uten separat redigering av Word-teksten. Ingen generell eksportverktøykjede eller stilmal ble etablert i denne runden: Word-filen var den uendrede originalen og planlagt layoutreferanse ved senere eksport. Denne eksportplanen er opphevet etter den senere eierbestilte fjerningen.
 - Word-filen var byte-identisk med det brukerleverte vedlegget, SHA-256 `4af19a2bdf560f2e274d0a541020b4ca188a0985f7c2d70b76d7784bd9b0a845`. Historisk commit: `5b7f2d3c1b27dd3ef6a9e7f74f8e4c53c048c205`; tidligere sti: `.docs/submission/reflection-report.docx`. Den ble ikke redigert, så ingen ny Word-layout ble produsert eller påstått kontrollert.
 - Alle **117 avsnitt** har identisk normalisert synlig tekst i Word og Markdown. Alle **31 nummererte hoved-/underoverskrifter** følger rapportmalens struktur. Ingen erfaringer eller faglige vurderinger er lagt til.
 - Rapporten oppgir **3562 ord** i kapittel 2–7; tellemetoden bak dette anslaget er ikke dokumentert. En reproduksjonskontroll som deler synlig tekst på mellomrom gir **3530**, inkludert overskrifter, eller 3404 uten overskrifter. Både det oppgitte anslaget og de reproduserte tellingene ligger innen malens **3000–5000 ord**. Originalens anslag er beholdt.
@@ -33,7 +33,7 @@ Baseline omfatter **805 sporede filer**: 800 tekstfiler, én DOCX, én PDF og tr
 
 **Resultat:** Ingen nye bekreftede reelle nøkler/tokens, private brukerbaner eller unødvendige personfelt ble funnet i dagens kontrollerte filer. Ingen kildefixture måtte derfor endres. Mønstertreff på syntetiske sikkerhetstester, kalender-UID-er, offentlige institusjonslenker/-kontaktpunkter, kildehenvisninger, lisensopplysninger og bevisste forfatteropplysninger ble vurdert separat og beholdt. Dette er en avgrenset kontroll, ikke en full sikkerhetsgodkjenning.
 
-Rapportens to filer fikk opprinnelig et presist unntak i `.gitignore`. Etter den senere eierbestilte fjerningen gjelder unntaket bare Markdown-rapporten; andre filer under `.docs/submission/` ignoreres. Eldre `project-reflection.md`, rålogger, personlige testdata, sikkerhetskopier, databaser og nettleserprofiler forblir ignorert. Kursmateriale, ZIP og private rapportvedlegg inngår ikke. De tilsiktede DOCX-/PDF-fixturene, kuraterte logger, agentinstruksjoner og fontlisenser beholdes.
+Rapportens to filer fikk opprinnelig et presist unntak i `.gitignore`. Da Word-filen ble fjernet, gjaldt unntaket bare Markdown-rapporten. I dag ignoreres alle filer under `.docs/submission/`. Eldre `project-reflection.md`, rålogger, personlige testdata, sikkerhetskopier, databaser og nettleserprofiler forblir ignorert. Kursmateriale, ZIP og private rapportvedlegg inngår ikke. De tilsiktede DOCX-/PDF-fixturene, kuraterte logger, agentinstruksjoner og fontlisenser beholdes.
 
 ## Git-historikk og gjenstående oppfølging
 

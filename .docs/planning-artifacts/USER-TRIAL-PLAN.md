@@ -211,9 +211,9 @@ Prosjekteierens sluttbekreftelse 1. november erstattet den tidligere statusen «
 | SC-07/1200–30 og Outlook 30. oktober | Tidligere dokumentert **bestått** beholdes. |
 | Opprinnelig scenario 1–7-mal | Beholdt som historisk oppskrift; faktiske resultater og metodevalg står i den daterte resultatmatrisen øverst. |
 | Full nettleseromstart og «Gjenopprett forrige kopi» | Ikke prøvd i denne egenutprøvingen og ikke påkrevde trinn i de sju scenariene. Omlasting og gjenoppretting i annen tom, isolert instans er bestått. |
-| Personlig refleksjon | [Rapporten foreligger som Markdown](../submission/reflection-report.md). |
+| Personlig refleksjon | Rapporten leveres som Markdown i WISEflow. |
 
-Denne prøveplanen viser forventede og faktiske resultater. [Refleksjonsrapporten](../submission/reflection-report.md) beskriver prosjekteierens egne erfaringer. Personlige rånotater og eldre utkast er oppbevart lokalt.
+Denne prøveplanen viser forventede og faktiske resultater. Refleksjonsrapporten beskriver prosjekteierens egne erfaringer. Personlige rånotater og eldre utkast er oppbevart lokalt.
 
 ## Valgfri isolert oppstart før egenutprøvingen
 

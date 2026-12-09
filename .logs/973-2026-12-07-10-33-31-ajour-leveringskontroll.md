@@ -22,7 +22,7 @@ Den åpne VS Code-kopien lå på `fix/ajour-sluttkontroll-20261119`, HEAD `a0ea5
 - Både Node og Docker Compose bestod brukerreisen oppgave → godkjent økt → 18 loggede minutter → Angre → omstart og gjenoppretting av eksportert backup. En ny container med samme testvolum og en ny Chromium-profil viste samme oppgave-ID. Testressursene ble ryddet. Docker Desktop ble stående i drift siden to andre containere kjørte.
 - På nettstedet bestod 78 ordinære fjernprøver og seks v1-liveprøver. Begge nye fritekstprøver og INF100-emnesøket feilet på publisert `02b1f61`. Undervisningsimportene for lagret INF100 og eksplisitt valgt BSY-121A bestod også der.
 
-Sensorvedleggets sju sider og sjekksum samsvarte med [planindeksen](../.docs/planning-artifacts/README.md). Vedlegget knytter vurderingen til siste repo-commit før innleveringsfristen. De tilgjengelige prosjektforslagsfilene beskriver generelle ideer. Prosjekteierens [refleksjonsrapport](../.docs/submission/reflection-report.md) og [egenutprøving](../.docs/implementation-artifacts/owner-trial-2026-11-04.md) er separate fra denne tekniske kontrollen.
+Sensorvedleggets sju sider og sjekksum samsvarte med [planindeksen](../.docs/planning-artifacts/README.md). Vedlegget knytter vurderingen til siste repo-commit før innleveringsfristen. De tilgjengelige prosjektforslagsfilene beskriver generelle ideer. Prosjekteierens refleksjonsrapport og [egenutprøving](../.docs/implementation-artifacts/owner-trial-2026-11-04.md) er separate fra denne tekniske kontrollen.
 
 ### Åpne punkter
 
